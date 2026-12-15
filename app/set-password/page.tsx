@@ -12,7 +12,7 @@ async function save(fd: FormData) {
   if (error) redirect("/set-password?short=1");
   const name = String(fd.get("name") ?? "").trim();
   if (name) await sb.from("profiles").update({ full_name: name }).eq("id", user.id);
-  redirect("/");
+  redirect("/admin");
 }
 
 export default async function SetPassword({ searchParams }: { searchParams: Promise<{ short?: string }> }) {

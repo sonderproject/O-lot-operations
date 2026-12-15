@@ -4,7 +4,7 @@ import { supabase } from "@/lib/supabase/server";
 // Invite and password-reset links land here, then go on to set a password.
 export async function GET(req: NextRequest) {
   const code = req.nextUrl.searchParams.get("code");
-  const next = req.nextUrl.searchParams.get("next") === "/set-password" ? "/set-password" : "/";
+  const next = req.nextUrl.searchParams.get("next") === "/set-password" ? "/set-password" : "/admin";
   if (code) {
     const sb = await supabase();
     const { error } = await sb.auth.exchangeCodeForSession(code);

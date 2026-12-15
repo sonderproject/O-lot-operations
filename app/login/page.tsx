@@ -6,7 +6,7 @@ async function signIn(fd: FormData) {
   const sb = await supabase();
   const { error } = await sb.auth.signInWithPassword({ email: String(fd.get("email")).trim(), password: String(fd.get("password")) });
   if (error) redirect("/login?reason=bad");
-  redirect("/");
+  redirect("/admin");
 }
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ reason?: string }> }) {
