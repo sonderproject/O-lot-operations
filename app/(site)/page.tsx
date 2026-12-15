@@ -13,6 +13,7 @@ export default async function Home() {
     <>
       <div><div className="eyebrow">Operations</div><h1 className="page-title">O-lot Ops</h1>
         <p className="muted">Notices, forms and resources in one place.</p></div>
+      <Link href="/directory" className="card" style={{ color: "inherit" }}><div className="eyebrow">Start here</div><h2 className="section-title">Referral directory</h2><span className="muted">Search for a need (food, ID, housing, health…) and find who to refer to.</span></Link>
       <section className="stack"><div className="row"><h2 className="section-title grow">Latest notices</h2><Link href="/notices">All notices</Link></div>
         {(notices ?? []).length === 0 && <div className="card muted">No notices right now.</div>}
         {(notices ?? []).map((n) => (

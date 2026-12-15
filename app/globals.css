@@ -30,3 +30,10 @@ label.check{flex-direction:row;align-items:center;gap:8px}label.check input{widt
 .err{background:var(--urgent-soft);border-left:3px solid var(--urgent);padding:12px 14px;border-radius:4px}
 .list>*+*{border-top:1px solid var(--line-subtle)}.li{padding:12px 0;display:flex;flex-direction:column;gap:4px}
 details>summary{cursor:pointer;font-weight:600}
+.dtable{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 16px;font-size:.95rem}
+.dtable>div{padding:8px 0;border-top:1px solid var(--line-subtle)}
+.dtable>.dh{border-top:0;font-weight:600;color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.08em}
+.dn{font-weight:500}
+.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+@media (max-width:520px){.dtable{grid-template-columns:1fr}.dtable>.dh{display:none}.dtable>.dn{border-top:1px solid var(--line-subtle);padding-bottom:0}.dtable>div:not(.dn){border-top:0;padding-top:2px;color:var(--muted)}}
+@media print{.top,.no-print,footer{display:none!important}body{background:#fff;color:#000}.card{border:0;padding:0}.shell{max-width:none;padding:0}}
