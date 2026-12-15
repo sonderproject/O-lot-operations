@@ -2,12 +2,15 @@
 import { useMemo, useState } from "react";
 import { Search, Printer } from "lucide-react";
 import { buildIndex, search, type DirItem, type DirSection } from "@/lib/fuzzy";
+import Linkify from "@/components/Linkify";
+import { hasLinks } from "@/lib/linkify";
 
 export default function DirectoryBrowser({ sections, items }: { sections: (DirSection & { kind: string; footer: string })[]; items: DirItem[] }) {
   const [q, setQ] = useState("");
   const index = useMemo(() => buildIndex(items, sections), [items, sections]);
   const hits = useMemo(() => search(index, q), [index, q]);
   const title = new Map(sections.map((s) => [s.code, s.title]));
+  const foot = new Map(sections.map((s) => [s.code, s.footer]));
   const searching = q.trim().length > 0;
   const closest = hits.length > 0 && hits[0].score < 0.75;
 
@@ -32,7 +35,8 @@ export default function DirectoryBrowser({ sections, items }: { sections: (DirSe
               <div key={item.id} className="li">
                 <div className="row"><b className="grow">{item.need}</b>
                   <a className="tag" href={`#sec-${item.section_code}`} onClick={() => setQ("")}>{item.section_code.match(/^\d$/) ? "" : item.section_code + ". "}{title.get(item.section_code)}</a></div>
-                {item.resource && <span>{item.resource}</span>}
+                {item.resource && <span><Linkify text={item.resource} /></span>}
+                {(() => { const f = foot.get(item.section_code); return f && hasLinks(f) ? <span className="muted" style={{ fontSize: ".9rem" }}><Linkify text={f} /></span> : null; })()}
               </div>
             ))}
           </div>
@@ -53,9 +57,9 @@ export default function DirectoryBrowser({ sections, items }: { sections: (DirSe
                     : <div className="dtable">
                         <div className="dh">{s.kind === "systems" ? "Resource" : "Identified need"}</div>
                         <div className="dh">{s.kind === "systems" ? "Access / purpose" : "Referral resource"}</div>
-                        {rows.map((r) => (<><div key={r.id + "n"} className="dn">{r.need}</div><div key={r.id + "r"}>{r.resource}</div></>))}
+                        {rows.map((r) => (<><div key={r.id + "n"} className="dn">{r.need}</div><div key={r.id + "r"}><Linkify text={r.resource} /></div></>))}
                       </div>}
-                  {s.footer && <p className="muted" style={{ margin: 0, fontSize: ".9rem" }}>{s.footer}</p>}
+                  {s.footer && <p className="muted" style={{ margin: 0, fontSize: ".9rem" }}><Linkify text={s.footer} /></p>}
                 </div>
               </section>
             );

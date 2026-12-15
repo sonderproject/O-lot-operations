@@ -37,3 +37,6 @@ details>summary{cursor:pointer;font-weight:600}
 .checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 @media (max-width:520px){.dtable{grid-template-columns:1fr}.dtable>.dh{display:none}.dtable>.dn{border-top:1px solid var(--line-subtle);padding-bottom:0}.dtable>div:not(.dn){border-top:0;padding-top:2px;color:var(--muted)}}
 @media print{.top,.no-print,footer{display:none!important}body{background:#fff;color:#000}.card{border:0;padding:0}.shell{max-width:none;padding:0}}
+a.act{font-weight:600;text-decoration:underline;text-underline-offset:2px;word-break:break-word;padding-block:2px}
+a[href^="tel:"].act{white-space:nowrap}
+@media print{a.act{color:#000;text-decoration:none}}

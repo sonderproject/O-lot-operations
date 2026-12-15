@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FORMS_CATEGORY, publicClient, resourceHref } from "@/lib/public";
+import Linkify from "@/components/Linkify";
 
 export const revalidate = 60;
 
@@ -18,7 +19,7 @@ export default async function Home() {
         {(notices ?? []).length === 0 && <div className="card muted">No notices right now.</div>}
         {(notices ?? []).map((n) => (
           <article key={n.id} className="card"><div className="row"><b className="grow">{n.title}</b>{n.pinned && <span className="tag warn">Pinned</span>}</div>
-            {n.body && <p style={{ whiteSpace: "pre-wrap", margin: 0 }}>{n.body}</p>}</article>
+            {n.body && <p style={{ whiteSpace: "pre-wrap", margin: 0 }}><Linkify text={n.body} /></p>}</article>
         ))}
       </section>
       <section className="stack"><div className="row"><h2 className="section-title grow">Forms</h2><Link href="/forms">All forms</Link></div>
@@ -26,7 +27,7 @@ export default async function Home() {
           {(forms ?? []).length === 0 && <p className="muted">No forms yet.</p>}
           {(forms ?? []).map((f) => { const h = resourceHref(f); return (
             <div key={f.id} className="li">{h ? <a href={h} target="_blank" rel="noopener noreferrer"><b>{f.title}</b></a> : <b>{f.title}</b>}
-              {f.description && <span className="muted">{f.description}</span>}</div>); })}
+              {f.description && <span className="muted"><Linkify text={f.description} /></span>}</div>); })}
         </div>
       </section>
     </>

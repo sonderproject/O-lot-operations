@@ -1,4 +1,5 @@
 import { FORMS_CATEGORY, publicClient, resourceHref } from "@/lib/public";
+import Linkify from "@/components/Linkify";
 
 export const revalidate = 60;
 
@@ -11,7 +12,7 @@ export default async function Forms() {
         {(data ?? []).length === 0 && <p className="muted">No forms yet.</p>}
         {(data ?? []).map((f) => { const h = resourceHref(f); return (
           <div key={f.id} className="li">{h ? <a href={h} target="_blank" rel="noopener noreferrer"><b>{f.title}</b> {f.file_path ? "(download)" : ""}</a> : <b>{f.title}</b>}
-            {f.description && <span className="muted">{f.description}</span>}</div>); })}
+            {f.description && <span className="muted"><Linkify text={f.description} /></span>}</div>); })}
       </div>
     </>
   );

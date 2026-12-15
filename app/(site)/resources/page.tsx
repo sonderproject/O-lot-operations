@@ -1,4 +1,5 @@
 import { publicClient, resourceHref, type Resource } from "@/lib/public";
+import Linkify from "@/components/Linkify";
 
 export default async function Resources({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q } = await searchParams;
@@ -17,7 +18,7 @@ export default async function Resources({ searchParams }: { searchParams: Promis
         <section key={cat} className="stack"><h2 className="section-title">{cat}</h2>
           <div className="card list">{rs.map((r) => { const h = resourceHref(r); return (
             <div key={r.id} className="li">{h ? <a href={h} target="_blank" rel="noopener noreferrer"><b>{r.title}</b> {r.file_path ? "(download)" : ""}</a> : <b>{r.title}</b>}
-              {r.description && <span className="muted">{r.description}</span>}</div>); })}</div></section>
+              {r.description && <span className="muted"><Linkify text={r.description} /></span>}</div>); })}</div></section>
       ))}
     </>
   );
