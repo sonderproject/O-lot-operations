@@ -6,7 +6,7 @@ import { canHandoff, requireLead, requireUser, type Me } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
 import { loadBase, loadEvents } from "@/lib/ops/data";
 import { rosterFor } from "@/lib/ops/roster";
-import { SHIFT_LABEL, addDays, dayLabel, isDay, isoWeekday, shelterNow } from "@/lib/ops/time";
+import { SHIFT_LABEL, addDays, dayLabel, isDay, isoWeekday, shelterNow, timeLabel } from "@/lib/ops/time";
 import ScrollTo from "@/components/ops/ScrollTo";
 import { REPEAT_LABEL, WEEKDAY_SHORT, byShift, isMine, occursOn, type Task } from "@/lib/ops/tasks";
 
@@ -40,8 +40,9 @@ function readTask(fd: FormData, day: string) {
   let assign_kind: Task["assign_kind"] = "everyone", staff_id: string | null = null, shift = when && when >= 1 && when <= 3 ? when : null;
   if (who.startsWith("shift:")) { assign_kind = "shift"; shift = Number(who.slice(6)); if (![1, 2, 3].includes(shift)) return null; }
   else if (who.startsWith("person:")) { assign_kind = "person"; staff_id = who.slice(7); }
+  const at = /^\d{2}:\d{2}$/.test(String(fd.get("at") ?? "")) ? String(fd.get("at")) : null;
   return {
-    title, details: text(fd, "details", 500), site_code: text(fd, "site", 10) || null, assign_kind, staff_id, shift,
+    title, at, details: text(fd, "details", 500), site_code: text(fd, "site", 10) || null, assign_kind, staff_id, shift,
     repeat, weekdays: repeat === "weekly" ? weekdays : [], starts_on: isDay(fd.get("starts_on")) ? String(fd.get("starts_on")) : day,
   };
 }
@@ -127,6 +128,7 @@ function TaskFields({ t, day, staff, sites }: { t?: Task; day: string; staff: { 
           {([1, 2, 3] as const).map((s) => <option key={s} value={`shift:${s}`}>{SHIFT_LABEL[s]}</option>)}
           {staff.map((s) => <option key={s.id} value={`person:${s.id}`}>{s.full_name}</option>)}
         </select></label>
+      <label>Time (optional)<input className="input" type="time" name="at" defaultValue={t?.at?.slice(0, 5) ?? ""} /></label>
       <label>When (for a person or everyone)
         <select className="input" name="when" defaultValue={t?.assign_kind !== "shift" && t?.shift ? String(t.shift) : ""}>
           <option value="">Any time</option>
@@ -158,7 +160,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
   const msg = sp.err ? MSG[`err=${sp.err}`] : sp.ok ? MSG[`ok=${sp.ok}`] : null;
   const sb = await supabase();
   const [{ data: taskRows }, { data: doneRows }, { data: comments }, { data: people }, { data: siteRows }, { staff }, mine] = await Promise.all([
-    sb.from("tasks").select("id,title,details,site_code,assign_kind,staff_id,shift,repeat,weekdays,starts_on,ends_on,active").eq("active", true).lte("starts_on", day),
+    sb.from("tasks").select("id,title,details,site_code,assign_kind,staff_id,shift,repeat,weekdays,starts_on,ends_on,active,at").eq("active", true).lte("starts_on", day),
     sb.from("task_done").select("task_id,done_by,done_at").eq("day", day),
     sb.from("task_comments").select("id,task_id,author,body,created_at").eq("day", day).order("created_at"),
     sb.from("profiles").select("id,full_name,email"),
@@ -196,7 +198,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
             </form>
           ) : <span className={`tick ro${d ? " on" : ""}`} aria-hidden="true">{d ? "✓" : ""}</span>}
           <div className="grow">
-            <b className="ttl">{t.title}</b>
+            <b className="ttl">{t.at && <span className="muted" style={{ fontWeight: 600 }}>{timeLabel(t.at)} · </span>}{t.title}</b>
             <div className="muted" style={{ fontSize: ".82rem" }}>
               {assignee(t)}{t.site_code && ` · ${siteName.get(t.site_code)}`}{t.repeat !== "none" && ` · ${t.repeat === "weekly" ? t.weekdays.map((w) => WEEKDAY_SHORT[w - 1]).join(", ") : REPEAT_LABEL.daily}`}
               {d && <> · <span style={{ color: "var(--accent-strong)" }}>Done by {who.get(d.done_by) ?? "someone"}, {time(d.done_at)}</span></>}

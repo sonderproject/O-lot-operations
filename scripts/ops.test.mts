@@ -104,6 +104,9 @@ test("tasks: mine and order", () => {
   assert.equal(isMine({ assign_kind: "everyone", staff_id: null, shift: null }, "b", [1, 2, 3]), false);
   const s = [{ shift: null, title: "b" }, { shift: 2, title: "a" }, { shift: 1, title: "z" }].sort(byShift);
   assert.deepEqual(s.map((x) => x.title), ["z", "a", "b"]);
+  const t = [{ shift: 1, title: "untimed", at: null }, { shift: 1, title: "noon", at: "12:00:00" }, { shift: 1, title: "nine", at: "09:00:00" },
+    { shift: 3, title: "dawn", at: "05:30:00" }, { shift: 3, title: "late", at: "23:00:00" }].sort(byShift);
+  assert.deepEqual(t.map((x) => x.title), ["nine", "noon", "untimed", "late", "dawn"]);
 });
 
 import { buildHandoffText, shiftWindow } from "../lib/ops/handoff.ts";

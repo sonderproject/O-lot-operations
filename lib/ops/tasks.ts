@@ -5,6 +5,7 @@ export type Task = {
   id: string; title: string; details: string; site_code: string | null;
   assign_kind: "person" | "shift" | "everyone"; staff_id: string | null; shift: number | null;
   repeat: "none" | "daily" | "weekly"; weekdays: number[]; starts_on: string; ends_on: string | null; active: boolean;
+  at?: string | null;
 };
 export const REPEAT_LABEL = { none: "One time", daily: "Every day", weekly: "Weekly" } as const;
 export const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -24,7 +25,15 @@ export function isMine(t: Pick<Task, "assign_kind" | "staff_id" | "shift">, mySt
   return false;
 }
 
-/** Board order: shift 1, 2, 3, then any time; title within. */
-export function byShift(a: Pick<Task, "shift" | "title">, b: Pick<Task, "shift" | "title">): number {
-  return (a.shift ?? 9) - (b.shift ?? 9) || a.title.localeCompare(b.title);
+/** Minutes into the shift's day; 3rd shift's early-morning times sort after its late-evening ones. */
+function clockKey(t: Pick<Task, "shift" | "at">): number {
+  if (!t.at) return 9999;
+  const [h, m] = t.at.split(":").map(Number);
+  const mins = h * 60 + m;
+  return t.shift === 3 && mins < 12 * 60 ? mins + 1440 : mins;
+}
+
+/** Board order: shift 1, 2, 3, then any time; by time within a shift (untimed last), then title. */
+export function byShift(a: Pick<Task, "shift" | "title" | "at">, b: Pick<Task, "shift" | "title" | "at">): number {
+  return (a.shift ?? 9) - (b.shift ?? 9) || clockKey(a) - clockKey(b) || a.title.localeCompare(b.title);
 }

@@ -78,3 +78,6 @@ do $$ declare t text; begin
     execute format('create trigger %I after insert or update or delete on public.%I for each row execute function app_private.audit()', t || '_audit', t);
   end loop;
 end $$;
+
+-- Optional time of day; the board sorts by shift, then time (owner, 2026-12-16).
+alter table public.tasks add column at time;

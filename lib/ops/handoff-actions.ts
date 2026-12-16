@@ -19,7 +19,7 @@ export async function generateHandoff(day: string, shiftIn: number, typed: Typed
     sb.from("sites").select("code,name").order("sort"),
     loadTents(sb, day),
     sb.from("wellness_checks").select("participant_id,round").eq("day", day),
-    sb.from("tasks").select("id,title,assign_kind,staff_id,shift,repeat,weekdays,starts_on,ends_on,active").eq("active", true).lte("starts_on", day),
+    sb.from("tasks").select("id,title,assign_kind,staff_id,shift,repeat,weekdays,starts_on,ends_on,active,at").eq("active", true).lte("starts_on", day),
     sb.from("task_done").select("task_id,done_by").eq("day", day),
     sb.from("profiles").select("id,full_name,email"),
     sb.from("staff").select("id,full_name"),
