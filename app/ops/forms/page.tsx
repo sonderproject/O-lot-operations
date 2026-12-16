@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase/server";
 import { deleteFile } from "@/lib/ops/files-actions";
 import Uploader from "@/components/ops/Uploader";
 import ExportLinks from "@/components/ops/ExportLinks";
+import { FormButtons } from "@/components/ops/FormButtons";
 
 export default async function Forms() {
   const me = await requireUser();
@@ -11,7 +12,7 @@ export default async function Forms() {
   const sb = await supabase();
   const [{ data: sites }, { data: files }] = await Promise.all([
     sb.from("sites").select("code,name,active").order("sort"),
-    sb.from("files").select("id,name,created_at,uploaded_by").eq("kind", "template").order("name"),
+    sb.from("files").select("id,name,mime,created_at,uploaded_by").eq("kind", "template").order("name"),
   ]);
   return (
     <>
@@ -30,11 +31,14 @@ export default async function Forms() {
 
       <section className="card list">
         <h2 className="section-title">Blank forms</h2>
-        <p className="muted" style={{ margin: 0 }}>Declutter notices, TOS / exit notices and any other forms to print. PDF, Word or a photo, up to 10 MB.</p>
+        <p className="muted" style={{ margin: 0 }}>Declutter notices, TOS / exit notices and any other forms to print. PDF, Word or a photo, up to 10 MB. Upload PDFs so Print opens them right away.</p>
         {(files ?? []).map((f) => (
-          <div key={f.id} className="li row">
-            <a className="grow" href={`/ops/files/${f.id}`}>{f.name}</a>
-            {(lead || f.uploaded_by === me.id) && <form action={deleteFile.bind(null, f.id)}><button className="btn small danger">Remove</button></form>}
+          <div key={f.id} className="li">
+            <a href={`/ops/files/${f.id}`}>{f.name}</a>
+            <div className="row" style={{ gap: 8 }}>
+              <FormButtons id={f.id} name={f.name} mime={f.mime} />
+              {(lead || f.uploaded_by === me.id) && <form action={deleteFile.bind(null, f.id)} style={{ marginLeft: "auto" }}><button className="btn small danger">Remove</button></form>}
+            </div>
           </div>
         ))}
         {(files ?? []).length === 0 && <p className="muted">No forms uploaded yet.</p>}

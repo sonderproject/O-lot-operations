@@ -54,6 +54,7 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - Exports: `/ops/export?list=…&format=pdf|xlsx|csv` (exceljs + pdfkit, Surfdesk's pattern); "Export everything" on Forms; logged in `access_log` (also Clarity note copies and file downloads), shown to Admin on Activity.
 - Uploads: private bucket `ops-files`, files go phone → storage via signed upload URL, 10 MB max, PDF/Word/photos; download via `/ops/files/[id]` (60-second signed link, logged).
 - Site map `/ops/tents/map` from `lib/ops/map-layout.ts` (generated from the Map tab, codes only). Animals per tent: everyone sets the count.
+- Blank forms have Print and Send buttons (owner, 2026-12-16). Print opens PDFs/photos in the browser; Send opens the phone's share menu with the file. Blank forms only: signed client forms never get Send. Both are logged. Notices are stored as PDF (the tent replacement notice was converted from Word).
 - Reference (`/ops/forms/reference`): suspension policy + post quick reference, from `lib/ops/reference.ts`.
 
 ## Tasks (decided 2026-12-16, built `/ops/tasks`)
