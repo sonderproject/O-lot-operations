@@ -16,7 +16,7 @@ async function signOut() {
 }
 
 export default async function OpsLayout({ children }: { children: React.ReactNode }) {
-  const me = await requireUser({ allowPendingCode: true });
+  const me = await requireUser();
   const pending = await pendingHandoffs(await supabase(), me.id);
   return (
     <>

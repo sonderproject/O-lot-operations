@@ -53,7 +53,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         <div className="eyebrow">{dayLabel(now.day, { weekday: "long", month: "long", day: "numeric" })}</div>
         <h1 className="page-title">{SHIFT_LABEL[now.shift]}{type && <span className="muted" style={{ fontSize: "1rem" }}> · {timeLabel(type.starts)}–{timeLabel(type.ends)}</span>}</h1>
       </div>
-      {denied && <div className="err">That page is for leads or admins.</div>}
+      {denied && <div className="err">That page is for admins.</div>}
 
       {handoffs.data?.filter((h) => h.author_id !== me.id && !acked.has(h.id)).map((h) => (
         <section key={h.id} className="card" style={{ borderColor: "var(--warn)" }}>

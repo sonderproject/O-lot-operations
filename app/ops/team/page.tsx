@@ -127,7 +127,7 @@ export default async function Team({ searchParams }: { searchParams: Promise<{ e
             <label className="grow">Role<select name="role" defaultValue="staff">{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select></label>
             <label className="grow">Staff member<select name="staff" defaultValue=""><option value="">Not on the staff list</option>{free.map((s) => <option key={s.id} value={s.id}>{s.full_name}</option>)}</select></label>
           </div>
-          <p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>Staff: see shifts and posts, write handoffs. Lead: also fill posts and log coverage. Admin: everything.</p>
+          <p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>Staff and Lead: fill posts, write handoffs and shift notes. Admin: also changes coverage, sees who did what, manages people.</p>
           <button className="btn primary">Invite</button>
         </form>
         {(pending ?? []).length > 0 && <div className="card list">{(pending ?? []).map((p) => (
@@ -157,7 +157,7 @@ export default async function Team({ searchParams }: { searchParams: Promise<{ e
         <button className="btn small" style={{ alignSelf: "flex-start" }}>Save</button>
       </form>
 
-      <div className="row"><Link className="btn" href="/ops/activity">Activity log</Link><Link className="btn" href="/ops/security">Sign-in security</Link><Link className="btn" href="/admin">Public site content</Link></div>
+      <div className="row"><Link className="btn" href="/ops/activity">Activity log</Link><Link className="btn" href="/ops/security">Sign out everywhere</Link><Link className="btn" href="/admin">Public site content</Link></div>
     </>
   );
 }

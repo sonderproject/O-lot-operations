@@ -21,15 +21,15 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - Sync to the org's Excel files: when staff update the app, the matching Excel sheets update automatically (one-way, app → Excel; the app stays the source of truth). Possible via Microsoft Graph if the files live in OneDrive/SharePoint; likely needs the org's IT to approve an app connection. Fallback with no IT needed: "Download as Excel" in the same layout as the current sheets.
 
 ## Accounts and security (approved 2026-12-16)
-- Roles: **Admin** (program manager: everything, invites, exports), **Lead** (shift leads, shelter coordinators: daily posts, coverage, tent moves, all handoffs), **Staff** (shelter staff, case managers: own shifts, today's posts, tasks, wellness checks, handoffs).
+- Roles (revised by owner 2026-12-16, modeled on Surfdesk): staff do the everyday work. **Staff** and **Lead** see everything and add/change posts, handoffs and shift notes (Lead = same rights as Staff for now). **Admin** has full access and is the only one who changes coverage (call-outs, covers, PTO), sees the activity log (who did what) and manages people, invites, schedules and shift settings.
 - Invite-only, no public sign-up; deactivating a person cuts access at once.
-- Security modeled on Surfdesk: row-level security on every table; one source of the signed-in user (`requireUser()`); 30-min idle auto-lock plus sign-out at shift end; face/fingerprint unlock (Supabase passkeys); sign-in code required for Admins; new-device sign-in email; activity log of every change; Admin-only exports, logged; bot check + rate limits on login; security headers; client info never in notifications, emails or URLs.
+- Security modeled on Surfdesk: row-level security on every table; one source of the signed-in user (`requireUser()`); 30-min idle auto-lock plus sign-out at shift end; face/fingerprint unlock (Supabase passkeys); new-device sign-in email; activity log of every change; Admin-only exports, logged; bot check + rate limits on login; security headers; client info never in notifications, emails or URLs.
 - Left out on purpose: owner command center, AI features, 30-day stay-signed-in, marketing pieces.
 
 ## Phase 1 build (2026-12-16)
 - Built: accounts + roles, staff list, weekly schedule, coverage calendar, daily post board, shift handoff, activity log; real data imported from the org's sheets (`scripts/import/`, report in `docs/import-report.md`).
 - Shelter time is America/Los_Angeles. Shifts: 1st 6:30a–3p, 2nd 2:30p–11p, 3rd 10:30p–7a (3rd belongs to the day it starts).
 - Minimum staff per shift defaults 3/3/2 (a guess; editable in Team). Site V is on (can be turned off in Team).
+- No sign-in code (authenticator app) anywhere: owner removed it 2026-12-16. Don't add it back unasked.
 - Deferred: passkeys (face/fingerprint), new-device sign-in email and bot check (need a live domain, email provider and Cloudflare Turnstile).
-- Supabase refuses a sign-in code if the challenge and verify come from different IPs; `lib/ops/mfa.ts` retries. The cloud test sandbox rotates IPs, so admin code setup can't be tested there — test it on the live site.
 - Next phases: 2 = tents & wellness checks (missed bed check counter); 3 = checklists, hourly rounds photos, laundry log.

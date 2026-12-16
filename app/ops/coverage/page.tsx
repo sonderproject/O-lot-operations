@@ -2,7 +2,7 @@ import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { isLead, requireLead, requireUser } from "@/lib/auth";
+import { requireAdmin, requireUser } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
 import { loadBase, loadEvents, minFor } from "@/lib/ops/data";
 import { KINDS, KIND_LABEL, rosterFor, shiftStatus } from "@/lib/ops/roster";
@@ -12,7 +12,7 @@ const STATUS_LABEL = { gap: "Short-staffed", covered: "Coverage arranged", out: 
 
 async function addEvent(fd: FormData) {
   "use server";
-  const me = await requireLead();
+  const me = await requireAdmin();
   const day = String(fd.get("day") ?? "");
   const until = String(fd.get("until") ?? "") || day;
   const shift = shiftNo(fd.get("shift"));
@@ -38,7 +38,7 @@ async function addEvent(fd: FormData) {
 }
 async function removeEvent(id: string, day: string) {
   "use server";
-  await requireLead();
+  await requireAdmin();
   await (await supabase()).from("coverage_events").delete().eq("id", id);
   revalidatePath("/ops", "layout");
   redirect(`/ops/coverage?day=${day}&month=${day.slice(0, 7)}`);
@@ -58,7 +58,7 @@ export default async function Coverage({ searchParams }: { searchParams: Promise
   for (let d = gridStart; d < `${nextMonth}-01` || isoWeekday(d) !== 1; d = addDays(d, 1)) cells.push(d);
   const sb = await supabase();
   const [{ staff, patterns, shiftTypes }, events] = await Promise.all([loadBase(sb), loadEvents(sb, cells[0], cells[cells.length - 1])]);
-  const lead = isLead(me);
+  const lead = me.role === "admin";
   const status = (d: string, s: number) => shiftStatus(rosterFor(d, isoWeekday(d), s, staff, patterns, events), minFor(shiftTypes, s));
   const monthTitle = new Date(`${first}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
   const gaps = cells.filter((d) => d >= today && d.startsWith(month)).flatMap((d) => ([1, 2, 3] as const).filter((s) => status(d, s) === "gap").map((s) => ({ d, s })));

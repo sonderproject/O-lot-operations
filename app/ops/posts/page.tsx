@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { X } from "lucide-react";
 import ShiftSwitch from "@/components/ops/ShiftSwitch";
-import { isLead, requireLead, requireUser } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
 import { loadBase, loadEvents, loadPosts } from "@/lib/ops/data";
 import { rosterFor } from "@/lib/ops/roster";
@@ -11,7 +11,7 @@ function back(day: string, shift: number) { revalidatePath("/ops", "layout"); re
 
 async function assign(day: string, shift: number, postId: string, fd: FormData) {
   "use server";
-  const me = await requireLead();
+  const me = await requireUser();
   const staffId = String(fd.get("staff") ?? "") || null;
   const note = String(fd.get("note") ?? "").trim().slice(0, 200);
   if (!staffId && !note) return;
@@ -20,13 +20,13 @@ async function assign(day: string, shift: number, postId: string, fd: FormData) 
 }
 async function unassign(id: string, day: string, shift: number) {
   "use server";
-  await requireLead();
+  await requireUser();
   await (await supabase()).from("post_assignments").delete().eq("id", id);
   back(day, shift);
 }
 async function saveNote(day: string, shift: number, fd: FormData) {
   "use server";
-  const me = await requireLead();
+  const me = await requireUser();
   const note = String(fd.get("note") ?? "").trim().slice(0, 1000);
   const sb = await supabase();
   if (note) await sb.from("shift_notes").upsert({ day, shift, note, updated_by: me.id, updated_at: new Date().toISOString() });
@@ -47,7 +47,7 @@ export default async function Posts({ searchParams }: { searchParams: Promise<{ 
     sb.from("post_assignments").select("id,post_id,staff_id,note").eq("day", day).eq("shift", shift).order("created_at"),
     sb.from("shift_notes").select("note").eq("day", day).eq("shift", shift).maybeSingle(),
   ]);
-  const lead = isLead(me);
+  const lead = true; // everyone signed in can fill posts (owner decision 2026-12-16)
   const roster = rosterFor(day, isoWeekday(day), shift, staff, patterns, events);
   const onShift = new Set(roster.working.map((w) => w.staff.id));
   const name = new Map(staff.map((s) => [s.id, s.full_name]));
