@@ -20,9 +20,13 @@ export function shiftWindow(day: string, starts: string, ends: string): { from: 
   return { from, to };
 }
 
+/** Equipment checked at every handoff (owner, 2026-12-16). */
+export const EQUIPMENT = [{ key: "radios", label: "Radios" }, { key: "keys", label: "Keys" }, { key: "phones", label: "Phones" }] as const;
+export type Equipment = Partial<Record<(typeof EQUIPMENT)[number]["key"], boolean>>;
+
 export type HandoffInput = {
   title: string; from: string;
-  incidents: string; notices: string; equipmentOk: boolean | null; equipmentNote: string; notes: string; followUps: string;
+  incidents: string; notices: string; equipment: Equipment; equipmentNote: string; notes: string; followUps: string;
   rosterChanges: string[];
   sites: { name: string; people: number; occupied: number; vacant: number; offline: number; am: number; pm: number }[];
   missed: { tent: string; name: string; streak: number }[];
@@ -37,8 +41,8 @@ export function buildHandoffText(h: HandoffInput): string {
   const sec = (head: string, body: string) => { if (body.trim()) out.push("", head, body.trim()); };
   sec("INCIDENTS / EVENTS", h.incidents || "None reported.");
   sec("IMPORTANT NOTICES & CHANGES", [h.notices.trim(), h.rosterChanges.length ? `Roster changes this shift:\n${list(h.rosterChanges)}` : ""].filter(Boolean).join("\n\n") || "None.");
-  sec("EQUIPMENT CHECK", h.equipmentOk === true ? `✅ Everything turned in.${h.equipmentNote ? ` ${h.equipmentNote}` : ""}`
-    : h.equipmentOk === false ? `⚠️ Not everything turned in: ${h.equipmentNote || "see notes"}` : "Not checked.");
+  const eq = EQUIPMENT.map((e) => h.equipment[e.key] === true ? `✅ ${e.label}: all turned in` : h.equipment[e.key] === false ? `⚠️ ${e.label}: missing` : `${e.label}: not checked`);
+  sec("EQUIPMENT CHECK", [...eq, h.equipmentNote ? `Note: ${h.equipmentNote}` : ""].filter(Boolean).join("\n"));
   const w = h.sites.filter((s) => s.people > 0).map((s) =>
     `${s.name}: ${s.people} people · ${s.occupied} occupied · ${s.vacant} vacant · ${s.offline} offline\n${s.name} checks: morning ${s.am} of ${s.people} · evening ${s.pm} of ${s.people}`);
   const m3 = h.missed.filter((m) => m.streak >= 3), m2 = h.missed.filter((m) => m.streak === 2);

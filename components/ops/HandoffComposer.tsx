@@ -1,6 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import type { Typed } from "@/lib/ops/handoff-actions";
+import { EQUIPMENT, type Equipment } from "@/lib/ops/handoff";
 
 /** Handoff fields plus "Generate handoff for Teams": builds the text from the shift's data and the notes typed here. */
 export default function HandoffComposer({ generate }: { generate: (day: string, shift: number, typed: Typed) => Promise<{ ok: boolean; text?: string }> }) {
@@ -11,11 +12,12 @@ export default function HandoffComposer({ generate }: { generate: (day: string, 
     if (!form) return;
     const fd = new FormData(form);
     const s = (k: string) => String(fd.get(k) ?? "");
-    const eq = s("equipment");
+    const equipment: Equipment = {};
+    for (const e of EQUIPMENT) { const v = s(`eq_${e.key}`); if (v === "in") equipment[e.key] = true; else if (v === "missing") equipment[e.key] = false; }
     setMsg(null);
     start(async () => {
       const r = await generate(s("day"), Number(s("shift")), {
-        incidents: s("incidents"), notices: s("notices"), equipmentOk: eq === "yes" ? true : eq === "no" ? false : null,
+        incidents: s("incidents"), notices: s("notices"), equipment,
         equipmentNote: s("equipment_note"), notes: s("body"), followUps: s("follow_ups"),
       }).catch(() => ({ ok: false as const }));
       if (r.ok && r.text) setText(r.text); else setMsg("Couldn't build the handoff. Check your signal and try again.");
@@ -31,11 +33,14 @@ export default function HandoffComposer({ generate }: { generate: (day: string, 
       <label>Important notices and changes<textarea name="notices" maxLength={2000} placeholder="Schedule changes, deliveries, new rules, anything the next shift must know" style={{ minHeight: 60 }} /></label>
       <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
         <legend style={{ fontWeight: 600 }}>Equipment check</legend>
-        <div className="row">
-          <label className="check"><input type="radio" name="equipment" value="yes" /> Everything turned in</label>
-          <label className="check"><input type="radio" name="equipment" value="no" /> Something missing</label>
-        </div>
-        <input className="input" name="equipment_note" maxLength={500} placeholder="What's missing or who has it (optional)" aria-label="Equipment note" />
+        {EQUIPMENT.map((e) => (
+          <div key={e.key} className="row" role="radiogroup" aria-label={e.label}>
+            <b className="grow">{e.label}</b>
+            <label className="check"><input type="radio" name={`eq_${e.key}`} value="in" /> All in</label>
+            <label className="check"><input type="radio" name={`eq_${e.key}`} value="missing" /> Missing</label>
+          </div>
+        ))}
+        <input className="input" name="equipment_note" maxLength={500} placeholder="What's missing and who has it, e.g. Radio 3 with night lead" aria-label="Equipment note" />
       </fieldset>
       <label>Other notes<textarea name="body" maxLength={4000} placeholder="Optional" style={{ minHeight: 60 }} /></label>
       <label>Follow-ups for the next shift<textarea name="follow_ups" maxLength={2000} placeholder="Optional" style={{ minHeight: 60 }} /></label>

@@ -24,3 +24,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function public.handoff_roster_changes(timestamptz, timestamptz) from public, anon;
 grant execute on function public.handoff_roster_changes(timestamptz, timestamptz) to authenticated;
+
+-- Equipment checklist (owner, 2026-12-16): radios, keys, phones — each true (turned in) / false (missing).
+alter table public.handoffs add column equipment jsonb not null default '{}'::jsonb
+  check (jsonb_typeof(equipment) = 'object');

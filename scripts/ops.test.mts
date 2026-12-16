@@ -118,7 +118,7 @@ test("handoff: shift windows in shelter time, 3rd shift crosses midnight", () =>
 });
 test("handoff: text sections", () => {
   const t = buildHandoffText({
-    title: "Wed, Dec 16 · 2nd shift", from: "Sam", incidents: "", notices: "Water truck at 4pm", equipmentOk: false, equipmentNote: "Radio 3",
+    title: "Wed, Dec 16 · 2nd shift", from: "Sam", incidents: "", notices: "Water truck at 4pm", equipment: { radios: false, keys: true }, equipmentNote: "Radio 3 with night lead",
     notes: "", followUps: "Call maintenance", rosterChanges: ["Moved in: A4 Test Person"],
     sites: [{ name: "Site 2", people: 10, occupied: 9, vacant: 1, offline: 2, am: 10, pm: 4 }, { name: "Site V", people: 0, occupied: 0, vacant: 0, offline: 47, am: 0, pm: 0 }],
     missed: [{ tent: "C4", name: "A B", streak: 3 }, { tent: "F1", name: "C D", streak: 2 }],
@@ -127,7 +127,7 @@ test("handoff: text sections", () => {
   assert.match(t, /^HANDOFF · Wed, Dec 16 · 2nd shift\nFrom: Sam/);
   assert.match(t, /INCIDENTS \/ EVENTS\nNone reported\./);
   assert.match(t, /Water truck at 4pm\n\nRoster changes this shift:\n- Moved in: A4 Test Person/);
-  assert.match(t, /⚠️ Not everything turned in: Radio 3/);
+  assert.match(t, /EQUIPMENT CHECK\n⚠️ Radios: missing\n✅ Keys: all turned in\nPhones: not checked\nNote: Radio 3 with night lead/);
   assert.match(t, /Site 2 checks: morning 10 of 10 · evening 4 of 10/);
   assert.doesNotMatch(t, /Site V/);
   assert.match(t, /needs follow-up\):\n- C4 A B \(3\)/);

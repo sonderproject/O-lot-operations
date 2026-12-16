@@ -4,9 +4,9 @@ import { supabase } from "@/lib/supabase/server";
 import { loadTents } from "@/lib/ops/tents";
 import { SHIFT_LABEL, dayLabel, isDay, shiftNo, timeLabel } from "@/lib/ops/time";
 import { occursOn, type Task } from "@/lib/ops/tasks";
-import { buildHandoffText, shiftWindow } from "@/lib/ops/handoff";
+import { buildHandoffText, shiftWindow, type Equipment } from "@/lib/ops/handoff";
 
-export type Typed = { incidents: string; notices: string; equipmentOk: boolean | null; equipmentNote: string; notes: string; followUps: string };
+export type Typed = { incidents: string; notices: string; equipment: Equipment; equipmentNote: string; notes: string; followUps: string };
 
 /** Pulls the shift's data and returns the handoff text for Teams. Lead/Admin only. */
 export async function generateHandoff(day: string, shiftIn: number, typed: Typed): Promise<{ ok: boolean; text?: string }> {
