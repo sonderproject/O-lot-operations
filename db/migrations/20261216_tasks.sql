@@ -95,4 +95,5 @@ create policy task_done_insert on public.task_done for insert to authenticated w
         t.assign_kind = 'shift'
         or (t.assign_kind = 'person' and (select s.id from public.staff s where s.profile_id = (select auth.uid())) = any(t.staff_ids))
       ))));
--- staff_id stays until the multi-assignee app is live, then: alter table public.tasks drop column staff_id;
+-- staff_id kept briefly so the old live app kept working; dropped once this went live:
+alter table public.tasks drop column staff_id;
