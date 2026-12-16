@@ -32,4 +32,5 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - Minimum staff per shift defaults 3/3/2 (a guess; editable in Team). Site V is on (can be turned off in Team).
 - No sign-in code (authenticator app) anywhere: owner removed it 2026-12-16. Don't add it back unasked.
 - Deferred: passkeys (face/fingerprint), new-device sign-in email and bot check (need a live domain, email provider and Cloudflare Turnstile).
+- Supplies tracker (added 2026-12-16, `/ops/supplies`): everyone signed in adds, counts (− / +), edits, hides and restores items; participant and operational supplies kept separate (org rule); per item: site, where it's kept, unit, count, low-stock level; changes in the activity log.
 - Next phases: 2 = tents & wellness checks (missed bed check counter); 3 = checklists, hourly rounds photos, laundry log.
