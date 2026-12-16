@@ -25,7 +25,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const now = currentShift(clock.day, clock.minutes);
   const before = prevShift(now.day, now.shift);
   const handoffsOn = canHandoff(me);
-  const none = Promise.resolve({ data: [] as { id: string; day: string; shift: number; body: string; follow_ups: string; author_id: string; created_at: string; handoff_id?: string }[] });
+  const none = Promise.resolve({ data: [] as { id: string; day: string; shift: number; body: string; follow_ups: string; incidents: string; notices: string; author_id: string; created_at: string; handoff_id?: string }[] });
   const round = currentRound(clock.minutes);
   const [{ staff, patterns, shiftTypes }, events, { posts, sites }, assigns, note, handoffs, acks, tentData, roundChecks, taskRows, taskDone] = await Promise.all([
     loadBase(sb),
@@ -33,7 +33,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
     loadPosts(sb),
     sb.from("post_assignments").select("post_id,staff_id,note").eq("day", now.day).eq("shift", now.shift),
     sb.from("shift_notes").select("note").eq("day", now.day).eq("shift", now.shift).maybeSingle(),
-    handoffsOn ? sb.from("handoffs").select("id,day,shift,body,follow_ups,author_id,created_at").gte("day", addDays(now.day, -1)).order("created_at", { ascending: false }).limit(4) : none,
+    handoffsOn ? sb.from("handoffs").select("id,day,shift,body,follow_ups,incidents,notices,author_id,created_at").gte("day", addDays(now.day, -1)).order("created_at", { ascending: false }).limit(4) : none,
     handoffsOn ? sb.from("handoff_acks").select("handoff_id").eq("profile_id", me.id) : Promise.resolve({ data: [] as { handoff_id: string }[] }),
     loadTents(sb, clock.day),
     sb.from("wellness_checks").select("participant_id").eq("day", clock.day).eq("round", round),
@@ -81,7 +81,9 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       {handoffs.data?.filter((h) => h.author_id !== me.id && !acked.has(h.id)).map((h) => (
         <section key={h.id} className="card" style={{ borderColor: "var(--warn)" }}>
           <div className="row"><span className="eyebrow grow">Handoff · {dayLabel(h.day)} · {SHIFT_LABEL[h.shift as 1]} · {author.get(h.author_id)}</span></div>
-          <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{h.body}</p>
+          {h.incidents && <p style={{ margin: 0, whiteSpace: "pre-wrap" }}><b>Incidents:</b> {h.incidents}</p>}
+          {h.notices && <p style={{ margin: 0, whiteSpace: "pre-wrap" }}><b>Notices:</b> {h.notices}</p>}
+          {h.body && <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{h.body}</p>}
           {h.follow_ups && <p className="flag" style={{ margin: 0, whiteSpace: "pre-wrap" }}><b>Follow up:</b> {h.follow_ups}</p>}
           <form action={acknowledge.bind(null, h.id)}><button className="btn primary small">Got it</button></form>
         </section>

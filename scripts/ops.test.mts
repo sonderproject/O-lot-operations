@@ -105,3 +105,34 @@ test("tasks: mine and order", () => {
   const s = [{ shift: null, title: "b" }, { shift: 2, title: "a" }, { shift: 1, title: "z" }].sort(byShift);
   assert.deepEqual(s.map((x) => x.title), ["z", "a", "b"]);
 });
+
+import { buildHandoffText, shiftWindow } from "../lib/ops/handoff.ts";
+test("handoff: shift windows in shelter time, 3rd shift crosses midnight", () => {
+  const w2 = shiftWindow("2026-12-16", "14:30:00", "23:00:00"); // PST = UTC-8
+  assert.equal(w2.from.toISOString(), "2026-12-16T22:30:00.000Z");
+  assert.equal(w2.to.toISOString(), "2026-12-17T07:00:00.000Z");
+  const w3 = shiftWindow("2026-12-16", "22:30", "07:00");
+  assert.equal(w3.to.toISOString(), "2026-12-17T15:00:00.000Z");
+  const summer = shiftWindow("2026-07-01", "06:30", "15:00"); // PDT = UTC-7
+  assert.equal(summer.from.toISOString(), "2026-07-01T13:30:00.000Z");
+});
+test("handoff: text sections", () => {
+  const t = buildHandoffText({
+    title: "Wed, Dec 16 · 2nd shift", from: "Sam", incidents: "", notices: "Water truck at 4pm", equipmentOk: false, equipmentNote: "Radio 3",
+    notes: "", followUps: "Call maintenance", rosterChanges: ["Moved in: A4 Test Person"],
+    sites: [{ name: "Site 2", people: 10, occupied: 9, vacant: 1, offline: 2, am: 10, pm: 4 }, { name: "Site V", people: 0, occupied: 0, vacant: 0, offline: 47, am: 0, pm: 0 }],
+    missed: [{ tent: "C4", name: "A B", streak: 3 }, { tent: "F1", name: "C D", streak: 2 }],
+    tasksDone: [{ title: "Restock", by: "Sam" }], tasksOpen: [{ title: "Sweep", who: "2nd shift" }],
+  });
+  assert.match(t, /^HANDOFF · Wed, Dec 16 · 2nd shift\nFrom: Sam/);
+  assert.match(t, /INCIDENTS \/ EVENTS\nNone reported\./);
+  assert.match(t, /Water truck at 4pm\n\nRoster changes this shift:\n- Moved in: A4 Test Person/);
+  assert.match(t, /⚠️ Not everything turned in: Radio 3/);
+  assert.match(t, /Site 2 checks: morning 10 of 10 · evening 4 of 10/);
+  assert.doesNotMatch(t, /Site V/);
+  assert.match(t, /needs follow-up\):\n- C4 A B \(3\)/);
+  assert.match(t, /TASKS \(1 of 2 done\)/);
+  assert.match(t, /☐ Sweep · 2nd shift/);
+  assert.doesNotMatch(t, /\nNOTES\n/);
+  assert.match(t, /FOLLOW-UPS FOR NEXT SHIFT\nCall maintenance$/);
+});

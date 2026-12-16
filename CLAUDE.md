@@ -10,6 +10,7 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 ## Client data rules
 - Store only: full name, tent number, UID. No birthdays, medical, or other vital info.
 - Client data is staff-only (logged-in), never on public pages.
+- Exception (owner, 2026-12-16): the copied shift handoff for Microsoft Teams may include participant full names with tent numbers.
 
 ## Devices
 - Staff use work phones that stay on site (not taken home). Design mobile-first; logins must be per person and not stay signed in across shifts.
@@ -48,3 +49,8 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - Assign to a person, a shift, or everyone. Daily/weekly repeating tasks allowed.
 - Model on Surfdesk's tasks (read-only reference).
 - Staff check off person tasks assigned to them and tasks for a shift they are working (today only). "Everyone" tasks are checked off by Lead/Admin. Each person sees "My tasks" on the board and on Today; checking off there shows on the board with who and when.
+
+## Handoff for Teams (decided 2026-12-16)
+- Handoffs are still posted in Microsoft Teams; the app's Handoff page (Lead/Admin only) builds the text. Fields: incidents/events, important notices & changes, equipment check (everything turned in yes/no + what's missing), other notes, follow-ups.
+- "Generate handoff for Teams" adds data for the chosen day + shift: roster changes in the shift window (move-ins, moves, exits, with names), wellness & tent counts, missed 2+/3+ (tent + name), tasks done / not done. Editable, then "Copy for Teams". "Save handoff in the app" keeps a copy.
+- Roster changes come from `public.handoff_roster_changes()` (security definer, Lead/Admin only, max 12-hour window); the advisor warning about it is expected.
