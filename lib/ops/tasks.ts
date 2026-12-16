@@ -1,0 +1,30 @@
+// No imports: this file is also loaded by the plain-node unit tests.
+const isoWeekday = (day: string) => { const d = new Date(`${day}T12:00:00Z`).getUTCDay(); return d === 0 ? 7 : d; };
+
+export type Task = {
+  id: string; title: string; details: string; site_code: string | null;
+  assign_kind: "person" | "shift" | "everyone"; staff_id: string | null; shift: number | null;
+  repeat: "none" | "daily" | "weekly"; weekdays: number[]; starts_on: string; ends_on: string | null; active: boolean;
+};
+export const REPEAT_LABEL = { none: "One time", daily: "Every day", weekly: "Weekly" } as const;
+export const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** Does the task show on the board for this day? */
+export function occursOn(t: Pick<Task, "active" | "repeat" | "weekdays" | "starts_on" | "ends_on">, day: string): boolean {
+  if (!t.active || day < t.starts_on || (t.ends_on && day > t.ends_on)) return false;
+  if (t.repeat === "none") return day === t.starts_on;
+  if (t.repeat === "weekly") return t.weekdays.includes(isoWeekday(day));
+  return true;
+}
+
+/** Is this task mine today: assigned to me, or to a shift I'm working? */
+export function isMine(t: Pick<Task, "assign_kind" | "staff_id" | "shift">, myStaffId: string | null, myShifts: number[]): boolean {
+  if (t.assign_kind === "person") return !!myStaffId && t.staff_id === myStaffId;
+  if (t.assign_kind === "shift") return t.shift != null && myShifts.includes(t.shift);
+  return false;
+}
+
+/** Board order: shift 1, 2, 3, then any time; title within. */
+export function byShift(a: Pick<Task, "shift" | "title">, b: Pick<Task, "shift" | "title">): number {
+  return (a.shift ?? 9) - (b.shift ?? 9) || a.title.localeCompare(b.title);
+}

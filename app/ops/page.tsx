@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase/server";
 import { loadBase, loadEvents, loadPosts, minFor } from "@/lib/ops/data";
 import { KIND_LABEL, rosterFor, shiftStatus } from "@/lib/ops/roster";
 import { loadTents } from "@/lib/ops/tents";
+import { isMine, occursOn, type Task } from "@/lib/ops/tasks";
 import { ROUND_SHORT, currentRound, needsEscalation } from "@/lib/ops/wellness";
 import { SHIFT_LABEL, addDays, currentShift, dayLabel, isoWeekday, prevShift, shelterNow, timeLabel } from "@/lib/ops/time";
 
@@ -26,7 +27,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const handoffsOn = canHandoff(me);
   const none = Promise.resolve({ data: [] as { id: string; day: string; shift: number; body: string; follow_ups: string; author_id: string; created_at: string; handoff_id?: string }[] });
   const round = currentRound(clock.minutes);
-  const [{ staff, patterns, shiftTypes }, events, { posts, sites }, assigns, note, handoffs, acks, tentData, roundChecks] = await Promise.all([
+  const [{ staff, patterns, shiftTypes }, events, { posts, sites }, assigns, note, handoffs, acks, tentData, roundChecks, taskRows, taskDone] = await Promise.all([
     loadBase(sb),
     loadEvents(sb, now.day, addDays(now.day, 6)),
     loadPosts(sb),
@@ -36,6 +37,8 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
     handoffsOn ? sb.from("handoff_acks").select("handoff_id").eq("profile_id", me.id) : Promise.resolve({ data: [] as { handoff_id: string }[] }),
     loadTents(sb, clock.day),
     sb.from("wellness_checks").select("participant_id").eq("day", clock.day).eq("round", round),
+    sb.from("tasks").select("id,title,assign_kind,staff_id,shift,repeat,weekdays,starts_on,ends_on,active").eq("active", true).lte("starts_on", clock.day),
+    sb.from("task_done").select("task_id").eq("day", clock.day),
   ]);
   // Wellness: progress on the current round, 2-miss flags for everyone, 3+ alerts for Lead/Admin.
   const openTent = new Map(tentData.tents.filter((t) => t.status === "open").map((t) => [t.id, t]));
@@ -61,6 +64,12 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const mine = me.staffId ? Array.from({ length: 7 }, (_, i) => addDays(clock.day, i)).flatMap((d) =>
     ([1, 2, 3] as const).filter((s) => rosterFor(d, isoWeekday(d), s, staff, patterns, events).working.some((w) => w.staff.id === me.staffId)).map((s) => ({ d, s }))) : [];
 
+  // Tasks: mine today (assigned to me, or to a shift I'm working today).
+  const myShiftsToday = me.staffId ? ([1, 2, 3] as const).filter((s) => rosterFor(clock.day, isoWeekday(clock.day), s, staff, patterns, events).working.some((w) => w.staff.id === me.staffId)) : [];
+  const todayTasks = ((taskRows.data ?? []) as Task[]).filter((t) => occursOn(t, clock.day));
+  const doneIds = new Set((taskDone.data ?? []).map((d) => d.task_id));
+  const myTasks = todayTasks.filter((t) => isMine(t, me.staffId, [...myShiftsToday]));
+
   return (
     <>
       <div>
@@ -77,6 +86,16 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           <form action={acknowledge.bind(null, h.id)}><button className="btn primary small">Got it</button></form>
         </section>
       ))}
+
+      <section className="card">
+        <div className="row"><h2 className="section-title grow">My tasks</h2>
+          <span className={`tag ${myTasks.length && myTasks.every((t) => doneIds.has(t.id)) ? "ok" : ""}`}>{myTasks.filter((t) => doneIds.has(t.id)).length} of {myTasks.length} done</span></div>
+        {myTasks.length > 0 && <ul className="checks">{myTasks.map((t) => (
+          <li key={t.id}><Link href={`/ops/tasks#m-${t.id}`}>{doneIds.has(t.id) ? "✓ " : ""}{t.title}</Link></li>
+        ))}</ul>}
+        <div className="row"><Link className="btn small" href="/ops/tasks">Open task board</Link>
+          <span className="muted" style={{ fontSize: ".85rem" }}>{todayTasks.filter((t) => doneIds.has(t.id)).length} of {todayTasks.length} done for everyone</span></div>
+      </section>
 
       <section className="card">
         <div className="row"><h2 className="section-title grow">Wellness · {ROUND_SHORT[round]}</h2>

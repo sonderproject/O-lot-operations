@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, CalendarDays, CalendarRange, LayoutGrid, MessageSquareText, Users, ScrollText, Package, Tent, HeartPulse, Printer } from "lucide-react";
+import { Home, CalendarDays, CalendarRange, LayoutGrid, MessageSquareText, Users, ScrollText, Package, Tent, HeartPulse, Printer, ListChecks } from "lucide-react";
 
 export default function OpsNav({ admin, handoffs, pending }: { admin: boolean; handoffs: boolean; pending: number }) {
   const path = usePathname();
   const items = [
     { href: "/ops", label: "Today", icon: <Home size={16} /> },
+    { href: "/ops/tasks", label: "Tasks", icon: <ListChecks size={16} /> },
     { href: "/ops/posts", label: "Posts", icon: <LayoutGrid size={16} /> },
     ...(handoffs ? [{ href: "/ops/handoff", label: "Handoff", icon: <MessageSquareText size={16} />, badge: pending }] : []),
     { href: "/ops/wellness", label: "Wellness", icon: <HeartPulse size={16} /> },

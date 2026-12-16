@@ -83,3 +83,25 @@ test("tents sort by row then number; rounds switch at 2 pm", () => {
   assert.equal(currentRound(13 * 60 + 59), "am");
   assert.equal(currentRound(14 * 60), "pm");
 });
+
+import { occursOn, isMine, byShift } from "../lib/ops/tasks.ts";
+test("tasks: one-off, daily, weekly and end dates", () => {
+  const base = { active: true, weekdays: [] as number[], starts_on: "2026-12-16", ends_on: null as string | null };
+  assert.equal(occursOn({ ...base, repeat: "none" }, "2026-12-16"), true);
+  assert.equal(occursOn({ ...base, repeat: "none" }, "2026-12-17"), false);
+  assert.equal(occursOn({ ...base, repeat: "daily" }, "2026-12-15"), false);
+  assert.equal(occursOn({ ...base, repeat: "daily" }, "2027-01-03"), true);
+  assert.equal(occursOn({ ...base, repeat: "daily", ends_on: "2026-12-20" }, "2026-12-21"), false);
+  // 2026-12-16 is a Wednesday (3), 2026-12-21 a Monday (1)
+  assert.equal(occursOn({ ...base, repeat: "weekly", weekdays: [1] }, "2026-12-21"), true);
+  assert.equal(occursOn({ ...base, repeat: "weekly", weekdays: [1] }, "2026-12-22"), false);
+  assert.equal(occursOn({ ...base, repeat: "daily", active: false }, "2026-12-16"), false);
+});
+test("tasks: mine and order", () => {
+  assert.equal(isMine({ assign_kind: "person", staff_id: "a", shift: null }, "a", []), true);
+  assert.equal(isMine({ assign_kind: "person", staff_id: "a", shift: null }, "b", [1]), false);
+  assert.equal(isMine({ assign_kind: "shift", staff_id: null, shift: 2 }, "b", [2]), true);
+  assert.equal(isMine({ assign_kind: "everyone", staff_id: null, shift: null }, "b", [1, 2, 3]), false);
+  const s = [{ shift: null, title: "b" }, { shift: 2, title: "a" }, { shift: 1, title: "z" }].sort(byShift);
+  assert.deepEqual(s.map((x) => x.title), ["z", "a", "b"]);
+});

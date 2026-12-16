@@ -42,8 +42,9 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - Intake into an open tent: all staff. Moves, exits, edits, tent offline/open, marking alerts followed up: Lead and Admin only.
 - Forms (`/ops/forms`): printable daily wellness roster per site. Declutter and TOS/exit notices: waiting on the owner's templates.
 
-## Tasks (decided 2026-12-16, next build)
+## Tasks (decided 2026-12-16, built `/ops/tasks`)
 - One shared Tasks board for the day that everyone sees: who's assigned what, plus general tasks for everyone.
 - Lead and Admin add, assign, change and delete tasks. Staff can't change tasks but can comment on any task and check off tasks assigned to them.
 - Assign to a person, a shift, or everyone. Daily/weekly repeating tasks allowed.
 - Model on Surfdesk's tasks (read-only reference).
+- Staff check off person tasks assigned to them and tasks for a shift they are working (today only). "Everyone" tasks are checked off by Lead/Admin. Each person sees "My tasks" on the board and on Today; checking off there shows on the board with who and when.
