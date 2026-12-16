@@ -17,6 +17,15 @@ export async function requireUser(): Promise<Me> {
   return { id: p.id, email: p.email, full_name: p.full_name, role: p.role as Role, staffId: s?.id ?? null };
 }
 
+/** Handoffs are for Lead and Admin accounts only (owner's decision, 2026-12-16). */
+export const canHandoff = (me: Me) => me.role === "admin" || me.role === "lead";
+
+export async function requireLead(): Promise<Me> {
+  const me = await requireUser();
+  if (!canHandoff(me)) redirect("/ops?denied=1");
+  return me;
+}
+
 export async function requireAdmin(): Promise<Me> {
   const me = await requireUser();
   if (me.role !== "admin") redirect("/ops?denied=1");

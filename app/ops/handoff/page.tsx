@@ -1,12 +1,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/auth";
+import { requireLead } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
 import { SHIFT_LABEL, currentShift, dayLabel, isDay, shelterNow, shiftNo } from "@/lib/ops/time";
 
 async function write(fd: FormData) {
   "use server";
-  const me = await requireUser();
+  const me = await requireLead();
   const day = String(fd.get("day") ?? "");
   const shift = shiftNo(fd.get("shift"));
   const body = String(fd.get("body") ?? "").trim().slice(0, 4000);
@@ -18,13 +18,13 @@ async function write(fd: FormData) {
 }
 async function acknowledge(id: string) {
   "use server";
-  const me = await requireUser();
+  const me = await requireLead();
   await (await supabase()).from("handoff_acks").insert({ handoff_id: id, profile_id: me.id });
   revalidatePath("/ops", "layout");
 }
 
 export default async function Handoff({ searchParams }: { searchParams: Promise<{ day?: string; shift?: string; sent?: string; err?: string }> }) {
-  const me = await requireUser();
+  const me = await requireLead();
   const sp = await searchParams;
   const clock = shelterNow();
   const now = currentShift(clock.day, clock.minutes);

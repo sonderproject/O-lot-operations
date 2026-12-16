@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
-import { requireUser } from "@/lib/auth";
+import { canHandoff, requireLead, requireUser } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
 import { loadBase, loadEvents, loadPosts, minFor } from "@/lib/ops/data";
 import { KIND_LABEL, rosterFor, shiftStatus } from "@/lib/ops/roster";
@@ -9,7 +9,7 @@ import { SHIFT_LABEL, addDays, currentShift, dayLabel, isoWeekday, prevShift, sh
 
 async function acknowledge(id: string) {
   "use server";
-  const me = await requireUser();
+  const me = await requireLead();
   await (await supabase()).from("handoff_acks").insert({ handoff_id: id, profile_id: me.id });
   revalidatePath("/ops", "layout");
 }
@@ -21,14 +21,16 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const clock = shelterNow();
   const now = currentShift(clock.day, clock.minutes);
   const before = prevShift(now.day, now.shift);
+  const handoffsOn = canHandoff(me);
+  const none = Promise.resolve({ data: [] as { id: string; day: string; shift: number; body: string; follow_ups: string; author_id: string; created_at: string; handoff_id?: string }[] });
   const [{ staff, patterns, shiftTypes }, events, { posts, sites }, assigns, note, handoffs, acks] = await Promise.all([
     loadBase(sb),
     loadEvents(sb, now.day, addDays(now.day, 6)),
     loadPosts(sb),
     sb.from("post_assignments").select("post_id,staff_id,note").eq("day", now.day).eq("shift", now.shift),
     sb.from("shift_notes").select("note").eq("day", now.day).eq("shift", now.shift).maybeSingle(),
-    sb.from("handoffs").select("id,day,shift,body,follow_ups,author_id,created_at").gte("day", addDays(now.day, -1)).order("created_at", { ascending: false }).limit(4),
-    sb.from("handoff_acks").select("handoff_id").eq("profile_id", me.id),
+    handoffsOn ? sb.from("handoffs").select("id,day,shift,body,follow_ups,author_id,created_at").gte("day", addDays(now.day, -1)).order("created_at", { ascending: false }).limit(4) : none,
+    handoffsOn ? sb.from("handoff_acks").select("handoff_id").eq("profile_id", me.id) : Promise.resolve({ data: [] as { handoff_id: string }[] }),
   ]);
   const r = rosterFor(now.day, isoWeekday(now.day), now.shift, staff, patterns, events);
   const min = minFor(shiftTypes, now.shift);
@@ -53,7 +55,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         <div className="eyebrow">{dayLabel(now.day, { weekday: "long", month: "long", day: "numeric" })}</div>
         <h1 className="page-title">{SHIFT_LABEL[now.shift]}{type && <span className="muted" style={{ fontSize: "1rem" }}> · {timeLabel(type.starts)}–{timeLabel(type.ends)}</span>}</h1>
       </div>
-      {denied && <div className="err">That page is for admins.</div>}
+      {denied && <div className="err">That page isn&apos;t open to your account.</div>}
 
       {handoffs.data?.filter((h) => h.author_id !== me.id && !acked.has(h.id)).map((h) => (
         <section key={h.id} className="card" style={{ borderColor: "var(--warn)" }}>
@@ -88,11 +90,11 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         {mine.length ? <ul className="checks">{mine.map((m) => <li key={m.d + m.s}>{dayLabel(m.d)} · {SHIFT_LABEL[m.s]}</li>)}</ul> : <p className="muted">None scheduled.</p>}
       </section>}
 
-      <div className="row">
+      {handoffsOn && <div className="row">
         <Link className="btn primary" href={`/ops/handoff?day=${now.day}&shift=${now.shift}`}>Write handoff</Link>
         <Link className="btn" href={`/ops/handoff`}>Last shift&apos;s notes</Link>
         <span className="muted" style={{ fontSize: ".85rem" }}>Before: {dayLabel(before.day)} {SHIFT_LABEL[before.shift]}</span>
-      </div>
+      </div>}
     </>
   );
 }

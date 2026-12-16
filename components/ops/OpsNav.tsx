@@ -3,12 +3,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, CalendarDays, CalendarRange, LayoutGrid, MessageSquareText, Users, ScrollText, Package } from "lucide-react";
 
-export default function OpsNav({ admin, pending }: { admin: boolean; pending: number }) {
+export default function OpsNav({ admin, handoffs, pending }: { admin: boolean; handoffs: boolean; pending: number }) {
   const path = usePathname();
   const items = [
     { href: "/ops", label: "Today", icon: <Home size={16} /> },
     { href: "/ops/posts", label: "Posts", icon: <LayoutGrid size={16} /> },
-    { href: "/ops/handoff", label: "Handoff", icon: <MessageSquareText size={16} />, badge: pending },
+    ...(handoffs ? [{ href: "/ops/handoff", label: "Handoff", icon: <MessageSquareText size={16} />, badge: pending }] : []),
     { href: "/ops/schedule", label: "Schedule", icon: <CalendarDays size={16} /> },
     { href: "/ops/coverage", label: "Coverage", icon: <CalendarRange size={16} /> },
     { href: "/ops/supplies", label: "Supplies", icon: <Package size={16} /> },
