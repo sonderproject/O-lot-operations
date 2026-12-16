@@ -59,3 +59,27 @@ test("session: idle lock and one-shift cap", () => {
   assert.equal(sessionVerdict(t, t - 9.5 * 3600e3, t - 60e3), "shift");
   assert.equal(sessionVerdict(t, 0, 0), "ok");
 });
+
+import { byTent, currentRound, missedStreak, needsEscalation, type Check } from "../lib/ops/wellness.ts";
+const ck = (day: string, round: "am" | "pm", status: Check["status"]): Check => ({ participant_id: "p", day, round, status, checked_at: `${day}T${round === "am" ? "18" : "02"}:00:00Z` });
+
+test("missed bed checks count in a row, Locked is skipped, Here resets", () => {
+  assert.equal(missedStreak([]).streak, 0);
+  assert.equal(missedStreak([ck("2026-12-14", "pm", "present"), ck("2026-12-15", "am", "not_present"), ck("2026-12-15", "pm", "not_present")]).streak, 2);
+  assert.equal(missedStreak([ck("2026-12-15", "am", "not_present"), ck("2026-12-15", "pm", "locked"), ck("2026-12-16", "am", "not_present"), ck("2026-12-14", "pm", "not_present")]).streak, 3);
+  assert.equal(missedStreak([ck("2026-12-15", "am", "not_present"), ck("2026-12-16", "am", "present")]).streak, 0);
+});
+
+test("escalation clears once reviewed after the latest miss", () => {
+  const s = { streak: 3, lastMissedAt: "2026-12-16T02:00:00Z" };
+  assert.equal(needsEscalation(s, null), true);
+  assert.equal(needsEscalation(s, "2026-12-16T03:00:00Z"), false);
+  assert.equal(needsEscalation(s, "2026-12-15T03:00:00Z"), true);
+  assert.equal(needsEscalation({ streak: 2, lastMissedAt: s.lastMissedAt }, null), false);
+});
+
+test("tents sort by row then number; rounds switch at 2 pm", () => {
+  assert.deepEqual(["B1", "A10", "A2", "V-A1", "A1"].sort(byTent), ["A1", "A2", "A10", "B1", "V-A1"]);
+  assert.equal(currentRound(13 * 60 + 59), "am");
+  assert.equal(currentRound(14 * 60), "pm");
+});

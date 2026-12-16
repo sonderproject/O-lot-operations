@@ -66,3 +66,26 @@ a[href^="tel:"].act{white-space:nowrap}
 .bar{display:block;height:5px;border-radius:3px;background:var(--line-subtle)}
 .bar.gap,.dot.gap{background:var(--urgent)}.bar.covered,.dot.covered{background:#2e8540}.bar.out,.dot.out{background:var(--warn)}
 h3{font-family:"Outfit Variable",system-ui,sans-serif;font-weight:500;font-size:1.05rem}
+/* Phase 2: tents, wellness, print sheets */
+.tentcode{display:inline-flex;min-width:3.2em;justify-content:center;font-weight:700;font-variant-numeric:tabular-nums;background:var(--hover);border-radius:6px;padding:2px 6px}
+.tentli{color:var(--fg);flex-direction:row;align-items:flex-start;gap:10px}.tentli:hover{text-decoration:none;background:var(--hover)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}
+.stats div{background:var(--bg);border-radius:8px;padding:8px 4px;display:flex;flex-direction:column}
+.stats b{font-size:1.4rem}.stats span{font-size:.75rem;color:var(--muted)}
+.wrow.done{background:var(--bg)}
+.wbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.wbtn{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;font-weight:600;cursor:pointer}
+.wbtn.on.present{background:#2e8540;border-color:#2e8540;color:#fff}
+.wbtn.on.not_present{background:var(--urgent);border-color:var(--urgent);color:#fff}
+.wbtn.on.locked{background:var(--warn);border-color:var(--warn);color:#fff}
+.wbtn:disabled{opacity:.7}
+.chip.miss{background:var(--urgent);color:#fff}
+.sheet{background:#fff;color:#000;padding:12px;border-radius:8px}
+.sheet-title{font-size:1.2rem;margin:0 0 8px}
+.sheet-head,.sheet-grid{width:100%;border-collapse:collapse;margin-bottom:10px}
+.sheet-head td{padding:6px 4px;border-bottom:1px solid #999;width:50%}
+.sheet-grid th,.sheet-grid td{border:1px solid #555;padding:5px 6px;font-size:.9rem;text-align:left}
+.sheet-grid td:nth-child(3),.sheet-grid td:nth-child(4){width:12%}.sheet-grid td:nth-child(5){width:28%}
+.sheet-grid thead{display:table-header-group}.sheet-grid tr{break-inside:avoid}
+@media print{.sheet{padding:0}.sheet-grid th,.sheet-grid td{font-size:10pt;padding:3px 5px}@page{margin:12mm}}
+.tag.urgent{background:var(--urgent);color:#fff}

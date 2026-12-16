@@ -3,7 +3,7 @@ import { supabase } from "@/lib/supabase/server";
 
 const TABLE: Record<string, string> = {
   profiles: "Login", invites: "Invite", sites: "Site", shift_types: "Shift settings", staff: "Staff", staff_patterns: "Weekly schedule",
-  coverage_events: "Coverage", posts: "Post", post_assignments: "Post assignment", shift_notes: "Coverage note", handoffs: "Handoff", supplies: "Supply",
+  coverage_events: "Coverage", posts: "Post", post_assignments: "Post assignment", shift_notes: "Coverage note", handoffs: "Handoff", supplies: "Supply", tents: "Tent", participants: "Participant", wellness_checks: "Wellness check",
 };
 const ACTION: Record<string, string> = { insert: "added", update: "changed", delete: "removed" };
 
@@ -20,7 +20,7 @@ export default async function Activity({ searchParams }: { searchParams: Promise
   const staffName = new Map((staff ?? []).map((s) => [s.id, s.full_name]));
   const detail = (r: Row) => {
     const x = (r.new_row ?? r.old_row ?? {}) as Record<string, string>;
-    const bits = [x.full_name, x.email, x.staff_id && staffName.get(x.staff_id), x.day, x.shift && `shift ${x.shift}`, x.kind, x.role].filter(Boolean);
+    const bits = [x.full_name, x.email, x.staff_id && staffName.get(x.staff_id), x.day, x.shift && `shift ${x.shift}`, x.kind, x.role, x.code, x.round, x.status].filter(Boolean);
     return bits.join(" · ");
   };
   return (

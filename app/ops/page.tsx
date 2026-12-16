@@ -5,6 +5,8 @@ import { canHandoff, requireLead, requireUser } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
 import { loadBase, loadEvents, loadPosts, minFor } from "@/lib/ops/data";
 import { KIND_LABEL, rosterFor, shiftStatus } from "@/lib/ops/roster";
+import { loadTents } from "@/lib/ops/tents";
+import { ROUND_SHORT, currentRound, needsEscalation } from "@/lib/ops/wellness";
 import { SHIFT_LABEL, addDays, currentShift, dayLabel, isoWeekday, prevShift, shelterNow, timeLabel } from "@/lib/ops/time";
 
 async function acknowledge(id: string) {
@@ -23,7 +25,8 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const before = prevShift(now.day, now.shift);
   const handoffsOn = canHandoff(me);
   const none = Promise.resolve({ data: [] as { id: string; day: string; shift: number; body: string; follow_ups: string; author_id: string; created_at: string; handoff_id?: string }[] });
-  const [{ staff, patterns, shiftTypes }, events, { posts, sites }, assigns, note, handoffs, acks] = await Promise.all([
+  const round = currentRound(clock.minutes);
+  const [{ staff, patterns, shiftTypes }, events, { posts, sites }, assigns, note, handoffs, acks, tentData, roundChecks] = await Promise.all([
     loadBase(sb),
     loadEvents(sb, now.day, addDays(now.day, 6)),
     loadPosts(sb),
@@ -31,7 +34,16 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
     sb.from("shift_notes").select("note").eq("day", now.day).eq("shift", now.shift).maybeSingle(),
     handoffsOn ? sb.from("handoffs").select("id,day,shift,body,follow_ups,author_id,created_at").gte("day", addDays(now.day, -1)).order("created_at", { ascending: false }).limit(4) : none,
     handoffsOn ? sb.from("handoff_acks").select("handoff_id").eq("profile_id", me.id) : Promise.resolve({ data: [] as { handoff_id: string }[] }),
+    loadTents(sb, clock.day),
+    sb.from("wellness_checks").select("participant_id").eq("day", clock.day).eq("round", round),
   ]);
+  // Wellness: progress on the current round, 2-miss flags for everyone, 3+ alerts for Lead/Admin.
+  const openTent = new Map(tentData.tents.filter((t) => t.status === "open").map((t) => [t.id, t]));
+  const housed = tentData.people.filter((p) => p.tent_id && openTent.has(p.tent_id));
+  const checkedNow = new Set((roundChecks.data ?? []).map((c) => c.participant_id));
+  const flagged = housed.map((p) => ({ p, t: openTent.get(p.tent_id!)!, s: tentData.streak(p.id) })).filter((x) => x.s.streak >= 2)
+    .sort((a, b) => b.s.streak - a.s.streak);
+  const alerts = flagged.filter((x) => needsEscalation(x.s, x.p.reviewed_at));
   const r = rosterFor(now.day, isoWeekday(now.day), now.shift, staff, patterns, events);
   const min = minFor(shiftTypes, now.shift);
   const status = shiftStatus(r, min);
@@ -65,6 +77,16 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           <form action={acknowledge.bind(null, h.id)}><button className="btn primary small">Got it</button></form>
         </section>
       ))}
+
+      <section className="card">
+        <div className="row"><h2 className="section-title grow">Wellness · {ROUND_SHORT[round]}</h2>
+          <span className={`tag ${checkedNow.size >= housed.length && housed.length ? "ok" : "warn"}`}>{housed.filter((p) => checkedNow.has(p.id)).length} of {housed.length} checked</span></div>
+        {handoffsOn && alerts.length > 0 && <div className="err">{alerts.length} {alerts.length === 1 ? "person has" : "people have"} missed 3+ checks in a row and need follow-up.</div>}
+        {flagged.length > 0 && <ul className="checks">{flagged.slice(0, 12).map(({ p, t, s }) => (
+          <li key={p.id}><Link href={`/ops/tents/${t.id}`}>{t.code} · {p.full_name}</Link> <span className={`tag ${s.streak >= 3 ? "urgent" : "warn"}`}>{s.streak} missed</span></li>
+        ))}</ul>}
+        <div className="row"><Link className="btn primary small" href="/ops/wellness">Start check</Link><Link className="btn small" href="/ops/forms">Print roster</Link></div>
+      </section>
 
       <section className="card">
         <div className="row"><h2 className="section-title grow">On shift</h2>

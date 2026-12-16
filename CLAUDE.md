@@ -34,3 +34,16 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - Deferred: passkeys (face/fingerprint), new-device sign-in email and bot check (need a live domain, email provider and Cloudflare Turnstile).
 - Supplies tracker (added 2026-12-16, `/ops/supplies`): everyone signed in adds, counts (− / +), edits, hides and restores items; participant and operational supplies kept separate (org rule); per item: site, where it's kept, unit, count, low-stock level; changes in the activity log.
 - Next phases: 2 = tents & wellness checks (missed bed check counter); 3 = checklists, hourly rounds photos, laundry log.
+
+## Phase 2: tents & wellness (decided 2026-12-16)
+- Tier II = Site 2 (S2), Tier V = Site V (SV). Roster imported from the org's Resident Roster (tent, full name, Clarity UID only; Wi-Fi, exit reasons, suspensions and high-needs lists never stored).
+- Wellness rounds: morning 10–11 am, evening 6:30 pm. One tap per person: Here / Not here / Locked. Optional note is tent condition only, no health or ADL details.
+- Missed checks: 2 in a row = flagged (replaces Site 2 whiteboard); 3+ = alert to Lead/Admin to follow up; Locked doesn't count either way; resets when present.
+- Intake into an open tent: all staff. Moves, exits, edits, tent offline/open, marking alerts followed up: Lead and Admin only.
+- Forms (`/ops/forms`): printable daily wellness roster per site. Declutter and TOS/exit notices: waiting on the owner's templates.
+
+## Tasks (decided 2026-12-16, next build)
+- One shared Tasks board for the day that everyone sees: who's assigned what, plus general tasks for everyone.
+- Lead and Admin add, assign, change and delete tasks. Staff can't change tasks but can comment on any task and check off tasks assigned to them.
+- Assign to a person, a shift, or everyone. Daily/weekly repeating tasks allowed.
+- Model on Surfdesk's tasks (read-only reference).
