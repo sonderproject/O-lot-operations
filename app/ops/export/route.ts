@@ -65,12 +65,12 @@ async function supplies(sb: Sb, meta: string): Promise<ExportTable> {
 
 async function tasks(sb: Sb, meta: string): Promise<ExportTable> {
   const [{ data }, { data: staff }] = await Promise.all([
-    sb.from("tasks").select("title,details,site_code,assign_kind,staff_id,shift,at,repeat,weekdays,starts_on,ends_on").eq("active", true).order("shift").order("at"),
+    sb.from("tasks").select("title,details,site_code,assign_kind,staff_ids,shift,at,repeat,weekdays,starts_on,ends_on").eq("active", true).order("shift").order("at"),
     sb.from("staff").select("id,full_name"),
   ]);
   const name = new Map((staff ?? []).map((s) => [s.id, s.full_name]));
   const DAYS = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const body = (data ?? []).map((t) => [t.at ? String(t.at).slice(0, 5) : "", t.title, t.assign_kind === "person" ? name.get(t.staff_id) ?? "" : t.assign_kind === "shift" ? "Shift" : "Everyone",
+  const body = (data ?? []).map((t) => [t.at ? String(t.at).slice(0, 5) : "", t.title, t.assign_kind === "person" ? (t.staff_ids ?? []).map((id: string) => name.get(id) ?? "").filter(Boolean).join(", ") : t.assign_kind === "shift" ? "Shift" : "Everyone",
     t.shift ? `${t.shift}` : "", t.repeat === "weekly" ? `Weekly: ${(t.weekdays ?? []).map((d: number) => DAYS[d]).join(", ")}` : t.repeat === "daily" ? "Daily" : `Once (${t.starts_on})`, t.site_code ?? "", t.details]);
   return { title: "Tasks", meta: `${meta} · ${body.length} tasks`, headers: ["Time", "Task", "Assigned to", "Shift", "Repeats", "Site", "Details"], body };
 }

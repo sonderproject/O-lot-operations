@@ -98,10 +98,10 @@ test("tasks: one-off, daily, weekly and end dates", () => {
   assert.equal(occursOn({ ...base, repeat: "daily", active: false }, "2026-12-16"), false);
 });
 test("tasks: mine and order", () => {
-  assert.equal(isMine({ assign_kind: "person", staff_id: "a", shift: null }, "a", []), true);
-  assert.equal(isMine({ assign_kind: "person", staff_id: "a", shift: null }, "b", [1]), false);
-  assert.equal(isMine({ assign_kind: "shift", staff_id: null, shift: 2 }, "b", [2]), true);
-  assert.equal(isMine({ assign_kind: "everyone", staff_id: null, shift: null }, "b", [1, 2, 3]), false);
+  assert.equal(isMine({ assign_kind: "person", staff_ids: ["c", "a"], shift: null }, "a", []), true);
+  assert.equal(isMine({ assign_kind: "person", staff_ids: ["a"], shift: null }, "b", [1]), false);
+  assert.equal(isMine({ assign_kind: "shift", staff_ids: [], shift: 2 }, "b", [2]), true);
+  assert.equal(isMine({ assign_kind: "everyone", staff_ids: [], shift: null }, "b", [1, 2, 3]), false);
   const s = [{ shift: null, title: "b" }, { shift: 2, title: "a" }, { shift: 1, title: "z" }].sort(byShift);
   assert.deepEqual(s.map((x) => x.title), ["z", "a", "b"]);
   const t = [{ shift: 1, title: "untimed", at: null }, { shift: 1, title: "noon", at: "12:00:00" }, { shift: 1, title: "nine", at: "09:00:00" },
@@ -163,4 +163,12 @@ test("Record form keeps only known fields and valid values", () => {
   const e = exportRows("income", [{ id: "1", kind: "income", participant_id: null, client_name: "A", uid: "U", tent: "A1", day: null, status: "No income", fields: { monthly: "290" }, note: "" }]);
   assert.equal(e.headers[4], "Action category");
   assert.equal(e.body[0][6], "$290");
+});
+
+import { assigneeLabel } from "../lib/ops/tasks.ts";
+test("assignee label lists every person on a task", () => {
+  const names = new Map([["a", "Gio"], ["b", "Jordan"]]);
+  assert.equal(assigneeLabel({ assign_kind: "person", staff_ids: ["a", "b"], shift: 1 }, names, { 1: "1st shift" }), "Gio, Jordan");
+  assert.equal(assigneeLabel({ assign_kind: "shift", staff_ids: [], shift: 1 }, names, { 1: "1st shift" }), "1st shift");
+  assert.equal(assigneeLabel({ assign_kind: "everyone", staff_ids: [], shift: null }, names, {}), "Everyone");
 });

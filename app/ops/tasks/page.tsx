@@ -8,7 +8,7 @@ import { loadBase, loadEvents } from "@/lib/ops/data";
 import { rosterFor } from "@/lib/ops/roster";
 import { SHIFT_LABEL, addDays, dayLabel, isDay, isoWeekday, shelterNow, timeLabel } from "@/lib/ops/time";
 import ScrollTo from "@/components/ops/ScrollTo";
-import { REPEAT_LABEL, WEEKDAY_SHORT, byShift, isMine, occursOn, type Task } from "@/lib/ops/tasks";
+import { REPEAT_LABEL, WEEKDAY_SHORT, assigneeLabel, byShift, isMine, occursOn, type Task } from "@/lib/ops/tasks";
 
 // Owner's rules (2026-12-16): one shared board everyone sees. Lead/Admin add, assign, change and remove.
 // Staff comment on any task and check off tasks assigned to them or to a shift they're working.
@@ -37,12 +37,16 @@ function readTask(fd: FormData, day: string) {
   const repeat = fd.get("repeat") === "daily" ? "daily" : fd.get("repeat") === "weekly" ? "weekly" : "none";
   const weekdays = fd.getAll("wd").map(Number).filter((n) => n >= 1 && n <= 7);
   if (!title || (repeat === "weekly" && !weekdays.length)) return null;
-  let assign_kind: Task["assign_kind"] = "everyone", staff_id: string | null = null, shift = when && when >= 1 && when <= 3 ? when : null;
+  let assign_kind: Task["assign_kind"] = "everyone", staff_ids: string[] = [], shift = when && when >= 1 && when <= 3 ? when : null;
   if (who.startsWith("shift:")) { assign_kind = "shift"; shift = Number(who.slice(6)); if (![1, 2, 3].includes(shift)) return null; }
-  else if (who.startsWith("person:")) { assign_kind = "person"; staff_id = who.slice(7); }
+  else if (who === "people" || fd.getAll("sid").length) {
+    staff_ids = [...new Set(fd.getAll("sid").map(String).filter((v) => /^[0-9a-f-]{36}$/.test(v)))].slice(0, 10);
+    if (!staff_ids.length) return null;
+    assign_kind = "person";
+  }
   const at = /^\d{2}:\d{2}$/.test(String(fd.get("at") ?? "")) ? String(fd.get("at")) : null;
   return {
-    title, at, details: text(fd, "details", 500), site_code: text(fd, "site", 10) || null, assign_kind, staff_id, shift,
+    title, at, details: text(fd, "details", 500), site_code: text(fd, "site", 10) || null, assign_kind, staff_ids, shift,
     repeat, weekdays: repeat === "weekly" ? weekdays : [], starts_on: isDay(fd.get("starts_on")) ? String(fd.get("starts_on")) : day,
   };
 }
@@ -87,7 +91,7 @@ async function toggleDone(id: string, day: string, fd: FormData) {
   if (!canHandoff(me)) {
     const today = shelterNow().day;
     if (day !== today && day !== addDays(today, -1)) back(to, row, "err=day");
-    const { data: t } = await sb.from("tasks").select("assign_kind,staff_id,shift").eq("id", id).maybeSingle();
+    const { data: t } = await sb.from("tasks").select("assign_kind,staff_ids,shift").eq("id", id).maybeSingle();
     if (!t || !isMine(t as Task, me.staffId, await myShifts(sb, me, day))) back(to, row, "err=notyours");
   }
   const { error } = await sb.from("task_done").insert({ task_id: id, day, done_by: me.id });
@@ -117,7 +121,7 @@ const MSG: Record<string, string> = {
 };
 
 function TaskFields({ t, day, staff, sites }: { t?: Task; day: string; staff: { id: string; full_name: string }[]; sites: { code: string; name: string }[] }) {
-  const who = !t ? "everyone" : t.assign_kind === "person" ? `person:${t.staff_id}` : t.assign_kind === "shift" ? `shift:${t.shift}` : "everyone";
+  const who = !t ? "everyone" : t.assign_kind === "person" ? "people" : t.assign_kind === "shift" ? `shift:${t.shift}` : "everyone";
   return (
     <>
       <input className="input" name="title" defaultValue={t?.title} maxLength={120} required placeholder="Task, e.g. Restock the hygiene bin" aria-label="Task" />
@@ -126,8 +130,14 @@ function TaskFields({ t, day, staff, sites }: { t?: Task; day: string; staff: { 
         <select className="input" name="who" defaultValue={who}>
           <option value="everyone">Everyone</option>
           {([1, 2, 3] as const).map((s) => <option key={s} value={`shift:${s}`}>{SHIFT_LABEL[s]}</option>)}
-          {staff.map((s) => <option key={s.id} value={`person:${s.id}`}>{s.full_name}</option>)}
+          <option value="people">Specific people (tick below)</option>
         </select></label>
+      <fieldset className="pick" style={{ border: 0, padding: 0, margin: 0 }}>
+        <legend className="muted" style={{ fontSize: ".85rem" }}>People (one or more)</legend>
+        <div style={{ maxHeight: 180, overflowY: "auto", display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {staff.map((s) => <label key={s.id} className="check"><input type="checkbox" name="sid" value={s.id} defaultChecked={t?.assign_kind === "person" && t.staff_ids.includes(s.id)} /> {s.full_name}</label>)}
+        </div>
+      </fieldset>
       <label>Time (optional)<input className="input" type="time" name="at" defaultValue={t?.at?.slice(0, 5) ?? ""} /></label>
       <label>When (for a person or everyone)
         <select className="input" name="when" defaultValue={t?.assign_kind !== "shift" && t?.shift ? String(t.shift) : ""}>
@@ -160,7 +170,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
   const msg = sp.err ? MSG[`err=${sp.err}`] : sp.ok ? MSG[`ok=${sp.ok}`] : null;
   const sb = await supabase();
   const [{ data: taskRows }, { data: doneRows }, { data: comments }, { data: people }, { data: siteRows }, { staff }, mine] = await Promise.all([
-    sb.from("tasks").select("id,title,details,site_code,assign_kind,staff_id,shift,repeat,weekdays,starts_on,ends_on,active,at").eq("active", true).lte("starts_on", day),
+    sb.from("tasks").select("id,title,details,site_code,assign_kind,staff_ids,shift,repeat,weekdays,starts_on,ends_on,active,at").eq("active", true).lte("starts_on", day),
     sb.from("task_done").select("task_id,done_by,done_at").eq("day", day),
     sb.from("task_comments").select("id,task_id,author,body,created_at").eq("day", day).order("created_at"),
     sb.from("profiles").select("id,full_name,email"),
@@ -177,7 +187,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
   const siteName = new Map((siteRows ?? []).map((s) => [s.code, s.name]));
   const isToday = day === clock.day;
   const canCheck = (t: Task) => lead || ((isToday || day === addDays(clock.day, -1)) && isMine(t, me.staffId, mine));
-  const assignee = (t: Task) => t.assign_kind === "person" ? staffName.get(t.staff_id ?? "") ?? "Someone" : t.assign_kind === "shift" ? SHIFT_LABEL[t.shift as 1] : "Everyone";
+  const assignee = (t: Task) => assigneeLabel(t, staffName, SHIFT_LABEL);
   const time = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit" });
   const myTasks = tasks.filter((t) => isMine(t, me.staffId, mine));
   const doneCount = tasks.filter((t) => done.has(t.id)).length;

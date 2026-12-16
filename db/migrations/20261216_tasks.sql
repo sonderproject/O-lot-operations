@@ -81,3 +81,18 @@ end $$;
 
 -- Optional time of day; the board sorts by shift, then time (owner, 2026-12-16).
 alter table public.tasks add column at time;
+
+-- Several people on one task instead of a copy per person (owner, 2026-12-16).
+alter table public.tasks add column staff_ids uuid[] not null default '{}';
+update public.tasks set staff_ids = array[staff_id] where staff_id is not null;
+alter table public.tasks drop constraint if exists tasks_check;
+alter table public.tasks add constraint tasks_person_check check (assign_kind <> 'person' or cardinality(staff_ids) between 1 and 10);
+drop policy task_done_insert on public.task_done;
+create policy task_done_insert on public.task_done for insert to authenticated with check (
+  app_private.is_member() and done_by = (select auth.uid()) and (
+    app_private.is_lead() or exists (
+      select 1 from public.tasks t where t.id = task_id and t.active and (
+        t.assign_kind = 'shift'
+        or (t.assign_kind = 'person' and (select s.id from public.staff s where s.profile_id = (select auth.uid())) = any(t.staff_ids))
+      ))));
+-- staff_id stays until the multi-assignee app is live, then: alter table public.tasks drop column staff_id;

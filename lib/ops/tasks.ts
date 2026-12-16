@@ -3,7 +3,7 @@ const isoWeekday = (day: string) => { const d = new Date(`${day}T12:00:00Z`).get
 
 export type Task = {
   id: string; title: string; details: string; site_code: string | null;
-  assign_kind: "person" | "shift" | "everyone"; staff_id: string | null; shift: number | null;
+  assign_kind: "person" | "shift" | "everyone"; staff_ids: string[]; shift: number | null;
   repeat: "none" | "daily" | "weekly"; weekdays: number[]; starts_on: string; ends_on: string | null; active: boolean;
   at?: string | null;
 };
@@ -19,10 +19,17 @@ export function occursOn(t: Pick<Task, "active" | "repeat" | "weekdays" | "start
 }
 
 /** Is this task mine today: assigned to me, or to a shift I'm working? */
-export function isMine(t: Pick<Task, "assign_kind" | "staff_id" | "shift">, myStaffId: string | null, myShifts: number[]): boolean {
-  if (t.assign_kind === "person") return !!myStaffId && t.staff_id === myStaffId;
+export function isMine(t: Pick<Task, "assign_kind" | "staff_ids" | "shift">, myStaffId: string | null, myShifts: number[]): boolean {
+  if (t.assign_kind === "person") return !!myStaffId && (t.staff_ids ?? []).includes(myStaffId);
   if (t.assign_kind === "shift") return t.shift != null && myShifts.includes(t.shift);
   return false;
+}
+
+/** "Gio, Jordan, Julie" for a person task; the shift or "Everyone" otherwise. */
+export function assigneeLabel(t: Pick<Task, "assign_kind" | "staff_ids" | "shift">, staffName: Map<string, string>, shiftLabel: Record<number, string>): string {
+  if (t.assign_kind === "person") return (t.staff_ids ?? []).map((id) => staffName.get(id) ?? "Someone").join(", ") || "Someone";
+  if (t.assign_kind === "shift") return shiftLabel[t.shift ?? 0] ?? "Shift";
+  return "Everyone";
 }
 
 /** Minutes into the shift's day; 3rd shift's early-morning times sort after its late-evening ones. */

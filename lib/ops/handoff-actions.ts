@@ -3,7 +3,7 @@ import { requireLead } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
 import { loadTents } from "@/lib/ops/tents";
 import { SHIFT_LABEL, dayLabel, isDay, shiftNo, timeLabel } from "@/lib/ops/time";
-import { occursOn, type Task } from "@/lib/ops/tasks";
+import { assigneeLabel, occursOn, type Task } from "@/lib/ops/tasks";
 import { buildHandoffText, shiftWindow, type Equipment } from "@/lib/ops/handoff";
 
 export type Typed = { incidents: string; notices: string; equipment: Equipment; equipmentNote: string; notes: string; followUps: string };
@@ -19,7 +19,7 @@ export async function generateHandoff(day: string, shiftIn: number, typed: Typed
     sb.from("sites").select("code,name").order("sort"),
     loadTents(sb, day),
     sb.from("wellness_checks").select("participant_id,round").eq("day", day),
-    sb.from("tasks").select("id,title,assign_kind,staff_id,shift,repeat,weekdays,starts_on,ends_on,active,at").eq("active", true).lte("starts_on", day),
+    sb.from("tasks").select("id,title,assign_kind,staff_ids,shift,repeat,weekdays,starts_on,ends_on,active,at").eq("active", true).lte("starts_on", day),
     sb.from("task_done").select("task_id,done_by").eq("day", day),
     sb.from("profiles").select("id,full_name,email"),
     sb.from("staff").select("id,full_name"),
@@ -57,7 +57,7 @@ export async function generateHandoff(day: string, shiftIn: number, typed: Typed
 
   const doneBy = new Map((done ?? []).map((d) => [d.task_id, d.done_by]));
   const tasks = ((taskRows ?? []) as Task[]).filter((t) => occursOn(t, day) && (t.shift == null || t.shift === shift));
-  const assignee = (t: Task) => t.assign_kind === "person" ? staffName.get(t.staff_id ?? "") ?? "someone" : t.assign_kind === "shift" ? SHIFT_LABEL[t.shift as 1] : "Everyone";
+  const assignee = (t: Task) => assigneeLabel(t, staffName, SHIFT_LABEL);
 
   const text = buildHandoffText({
     title: `${dayLabel(day, { weekday: "short", month: "short", day: "numeric" })} · ${SHIFT_LABEL[shift]} (${timeLabel(type.starts)}–${timeLabel(type.ends)})`,

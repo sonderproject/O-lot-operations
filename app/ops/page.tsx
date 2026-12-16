@@ -37,7 +37,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
     handoffsOn ? sb.from("handoff_acks").select("handoff_id").eq("profile_id", me.id) : Promise.resolve({ data: [] as { handoff_id: string }[] }),
     loadTents(sb, clock.day),
     sb.from("wellness_checks").select("participant_id").eq("day", clock.day).eq("round", round),
-    sb.from("tasks").select("id,title,assign_kind,staff_id,shift,repeat,weekdays,starts_on,ends_on,active,at").eq("active", true).lte("starts_on", clock.day),
+    sb.from("tasks").select("id,title,assign_kind,staff_ids,shift,repeat,weekdays,starts_on,ends_on,active,at").eq("active", true).lte("starts_on", clock.day),
     sb.from("task_done").select("task_id").eq("day", clock.day),
   ]);
   // Wellness: progress on the current round, 2-miss flags for everyone, 3+ alerts for Lead/Admin.
