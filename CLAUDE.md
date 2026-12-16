@@ -13,3 +13,6 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 
 ## Devices
 - Staff use work phones that stay on site (not taken home). Design mobile-first; logins must be per person and not stay signed in across shifts.
+
+## Reference repo
+- `sonderproject/SonderThreads` (Surfdesk) is READ-ONLY inspiration for auth, roles and security. Never change, commit or push anything there.
