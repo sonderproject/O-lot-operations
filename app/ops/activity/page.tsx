@@ -1,0 +1,41 @@
+import { requireAdmin } from "@/lib/auth";
+import { supabase } from "@/lib/supabase/server";
+
+const TABLE: Record<string, string> = {
+  profiles: "Login", invites: "Invite", sites: "Site", shift_types: "Shift settings", staff: "Staff", staff_patterns: "Weekly schedule",
+  coverage_events: "Coverage", posts: "Post", post_assignments: "Post assignment", shift_notes: "Coverage note", handoffs: "Handoff",
+};
+const ACTION: Record<string, string> = { insert: "added", update: "changed", delete: "removed" };
+
+type Row = { id: number; at: string; actor: string | null; tbl: string; action: string; old_row: Record<string, unknown> | null; new_row: Record<string, unknown> | null };
+
+export default async function Activity({ searchParams }: { searchParams: Promise<{ all?: string }> }) {
+  await requireAdmin();
+  const { all } = await searchParams;
+  const sb = await supabase();
+  let q = sb.from("audit_log").select("id,at,actor,tbl,action,old_row,new_row").order("at", { ascending: false }).limit(150);
+  if (!all) q = q.not("actor", "is", null); // hide the one-time sheet import
+  const [{ data }, { data: people }, { data: staff }] = await Promise.all([q, sb.from("profiles").select("id,full_name,email"), sb.from("staff").select("id,full_name")]);
+  const who = new Map((people ?? []).map((p) => [p.id, p.full_name || p.email]));
+  const staffName = new Map((staff ?? []).map((s) => [s.id, s.full_name]));
+  const detail = (r: Row) => {
+    const x = (r.new_row ?? r.old_row ?? {}) as Record<string, string>;
+    const bits = [x.full_name, x.email, x.staff_id && staffName.get(x.staff_id), x.day, x.shift && `shift ${x.shift}`, x.kind, x.role].filter(Boolean);
+    return bits.join(" · ");
+  };
+  return (
+    <>
+      <div><div className="eyebrow">Admin</div><h1 className="page-title">Activity</h1></div>
+      <p className="muted">Every change, who made it and when. {all ? <a href="/ops/activity">Hide the sheet import</a> : <a href="/ops/activity?all=1">Show the sheet import too</a>}</p>
+      <div className="card list">
+        {(data ?? []).length === 0 && <p className="muted">Nothing yet.</p>}
+        {((data ?? []) as Row[]).map((r) => (
+          <div key={r.id} className="li">
+            <div><b>{r.actor ? who.get(r.actor) ?? "Someone" : "Import"}</b> {ACTION[r.action]} {TABLE[r.tbl]?.toLowerCase() ?? r.tbl}</div>
+            <div className="muted" style={{ fontSize: ".85rem" }}>{new Date(r.at).toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}{detail(r) && ` · ${detail(r)}`}</div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,98 @@
+import { Fragment } from "react";
+import Link from "next/link";
+import { revalidatePath } from "next/cache";
+import { requireUser } from "@/lib/auth";
+import { supabase } from "@/lib/supabase/server";
+import { loadBase, loadEvents, loadPosts, minFor } from "@/lib/ops/data";
+import { KIND_LABEL, rosterFor, shiftStatus } from "@/lib/ops/roster";
+import { SHIFT_LABEL, addDays, currentShift, dayLabel, isoWeekday, prevShift, shelterNow, timeLabel } from "@/lib/ops/time";
+
+async function acknowledge(id: string) {
+  "use server";
+  const me = await requireUser();
+  await (await supabase()).from("handoff_acks").insert({ handoff_id: id, profile_id: me.id });
+  revalidatePath("/ops", "layout");
+}
+
+export default async function Today({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
+  const me = await requireUser();
+  const { denied } = await searchParams;
+  const sb = await supabase();
+  const clock = shelterNow();
+  const now = currentShift(clock.day, clock.minutes);
+  const before = prevShift(now.day, now.shift);
+  const [{ staff, patterns, shiftTypes }, events, { posts, sites }, assigns, note, handoffs, acks] = await Promise.all([
+    loadBase(sb),
+    loadEvents(sb, now.day, addDays(now.day, 6)),
+    loadPosts(sb),
+    sb.from("post_assignments").select("post_id,staff_id,note").eq("day", now.day).eq("shift", now.shift),
+    sb.from("shift_notes").select("note").eq("day", now.day).eq("shift", now.shift).maybeSingle(),
+    sb.from("handoffs").select("id,day,shift,body,follow_ups,author_id,created_at").gte("day", addDays(now.day, -1)).order("created_at", { ascending: false }).limit(4),
+    sb.from("handoff_acks").select("handoff_id").eq("profile_id", me.id),
+  ]);
+  const r = rosterFor(now.day, isoWeekday(now.day), now.shift, staff, patterns, events);
+  const min = minFor(shiftTypes, now.shift);
+  const status = shiftStatus(r, min);
+  const type = shiftTypes.find((t) => t.code === now.shift);
+  const name = new Map(staff.map((s) => [s.id, s.full_name]));
+  const acked = new Set((acks.data ?? []).map((a) => a.handoff_id));
+  const { data: authors } = await sb.from("profiles").select("id,full_name,email");
+  const author = new Map((authors ?? []).map((a) => [a.id, a.full_name || a.email]));
+  const siteOn = new Map(sites.map((s) => [s.code, s.active]));
+  const shownPosts = posts.filter((p) => p.active && p.shifts.includes(now.shift) && (!p.site_code || siteOn.get(p.site_code)));
+  const byPost = new Map<string, string[]>();
+  for (const a of assigns.data ?? []) byPost.set(a.post_id, [...(byPost.get(a.post_id) ?? []), a.staff_id ? name.get(a.staff_id) ?? "?" : a.note]);
+
+  // My next shifts this week, if my login is linked to the staff list.
+  const mine = me.staffId ? Array.from({ length: 7 }, (_, i) => addDays(clock.day, i)).flatMap((d) =>
+    ([1, 2, 3] as const).filter((s) => rosterFor(d, isoWeekday(d), s, staff, patterns, events).working.some((w) => w.staff.id === me.staffId)).map((s) => ({ d, s }))) : [];
+
+  return (
+    <>
+      <div>
+        <div className="eyebrow">{dayLabel(now.day, { weekday: "long", month: "long", day: "numeric" })}</div>
+        <h1 className="page-title">{SHIFT_LABEL[now.shift]}{type && <span className="muted" style={{ fontSize: "1rem" }}> · {timeLabel(type.starts)}–{timeLabel(type.ends)}</span>}</h1>
+      </div>
+      {denied && <div className="err">That page is for leads or admins.</div>}
+
+      {handoffs.data?.filter((h) => h.author_id !== me.id && !acked.has(h.id)).map((h) => (
+        <section key={h.id} className="card" style={{ borderColor: "var(--warn)" }}>
+          <div className="row"><span className="eyebrow grow">Handoff · {dayLabel(h.day)} · {SHIFT_LABEL[h.shift as 1]} · {author.get(h.author_id)}</span></div>
+          <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{h.body}</p>
+          {h.follow_ups && <p className="flag" style={{ margin: 0, whiteSpace: "pre-wrap" }}><b>Follow up:</b> {h.follow_ups}</p>}
+          <form action={acknowledge.bind(null, h.id)}><button className="btn primary small">Got it</button></form>
+        </section>
+      ))}
+
+      <section className="card">
+        <div className="row"><h2 className="section-title grow">On shift</h2>
+          <span className={`tag ${status === "gap" ? "warn" : "ok"}`}>{r.working.length} of {min} needed</span></div>
+        {status === "gap" && <div className="err">Short {min - r.working.length}. <Link href={`/ops/coverage?day=${now.day}`}>Arrange coverage</Link></div>}
+        <ul className="chips">{r.working.map((w) => (
+          <li key={w.staff.id} className={`chip${w.staff.id === me.staffId ? " me" : ""}`}>{w.staff.full_name}{w.cover && <small> {w.cover.starts ? `${timeLabel(w.cover.starts)}–${timeLabel(w.cover.ends)}` : "covering"}</small>}</li>
+        ))}</ul>
+        {r.away.length > 0 && <p className="muted" style={{ margin: 0 }}>Out: {r.away.map((a) => `${a.staff.full_name} (${KIND_LABEL[a.event.kind]})`).join(", ")}</p>}
+      </section>
+
+      <section className="card">
+        <div className="row"><h2 className="section-title grow">Posts</h2><Link className="btn small" href="/ops/posts">Open board</Link></div>
+        <div className="dtable">{shownPosts.map((p) => (<Fragment key={p.id}>
+          <div className="dn">{p.name}</div>
+          <div>{byPost.get(p.id)?.join(", ") || <span className="tag warn">No one</span>}</div>
+        </Fragment>))}</div>
+        {note.data?.note && <p className="flag" style={{ margin: 0 }}>{note.data.note}</p>}
+      </section>
+
+      {me.staffId && <section className="card">
+        <h2 className="section-title">My shifts this week</h2>
+        {mine.length ? <ul className="checks">{mine.map((m) => <li key={m.d + m.s}>{dayLabel(m.d)} · {SHIFT_LABEL[m.s]}</li>)}</ul> : <p className="muted">None scheduled.</p>}
+      </section>}
+
+      <div className="row">
+        <Link className="btn primary" href={`/ops/handoff?day=${now.day}&shift=${now.shift}`}>Write handoff</Link>
+        <Link className="btn" href={`/ops/handoff`}>Last shift&apos;s notes</Link>
+        <span className="muted" style={{ fontSize: ".85rem" }}>Before: {dayLabel(before.day)} {SHIFT_LABEL[before.shift]}</span>
+      </div>
+    </>
+  );
+}

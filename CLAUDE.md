@@ -25,3 +25,11 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - Invite-only, no public sign-up; deactivating a person cuts access at once.
 - Security modeled on Surfdesk: row-level security on every table; one source of the signed-in user (`requireUser()`); 30-min idle auto-lock plus sign-out at shift end; face/fingerprint unlock (Supabase passkeys); sign-in code required for Admins; new-device sign-in email; activity log of every change; Admin-only exports, logged; bot check + rate limits on login; security headers; client info never in notifications, emails or URLs.
 - Left out on purpose: owner command center, AI features, 30-day stay-signed-in, marketing pieces.
+
+## Phase 1 build (2026-12-16)
+- Built: accounts + roles, staff list, weekly schedule, coverage calendar, daily post board, shift handoff, activity log; real data imported from the org's sheets (`scripts/import/`, report in `docs/import-report.md`).
+- Shelter time is America/Los_Angeles. Shifts: 1st 6:30a–3p, 2nd 2:30p–11p, 3rd 10:30p–7a (3rd belongs to the day it starts).
+- Minimum staff per shift defaults 3/3/2 (a guess; editable in Team). Site V is on (can be turned off in Team).
+- Deferred: passkeys (face/fingerprint), new-device sign-in email and bot check (need a live domain, email provider and Cloudflare Turnstile).
+- Supabase refuses a sign-in code if the challenge and verify come from different IPs; `lib/ops/mfa.ts` retries. The cloud test sandbox rotates IPs, so admin code setup can't be tested there — test it on the live site.
+- Next phases: 2 = tents & wellness checks (missed bed check counter); 3 = checklists, hourly rounds photos, laundry log.
