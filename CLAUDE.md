@@ -12,6 +12,7 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - Client data is staff-only (logged-in), never on public pages.
 - Exception (owner, 2026-12-16): the copied shift handoff for Microsoft Teams may include participant full names with tent numbers.
 - Exception (owner, 2026-12-16): the roster workbook's trackers come into the app, staff-only and logged: Services Provided + Micro-Services Log, CM Appointments, Housing Tracker, Participant Grievances, Exits history (reason, suspension time), Treatment (primary need, assigned staff), Income tracker (income source, benefits, WRP). Owner accepted the privacy risk. Wi-Fi passwords stay OUT of the app.
+- Clarity notes (owner, 2026-12-16): every tracker entry has "Generate note for Clarity": a short objective note (name, Clarity UID, date, category, what was done, status / next step, in the style of the Post Reference Matrix examples), editable, then "Copy" to paste into Clarity. Each copy is logged.
 
 ## Devices
 - Staff use work phones that stay on site (not taken home). Design mobile-first; logins must be per person and not stay signed in across shifts.
