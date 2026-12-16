@@ -19,3 +19,9 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 
 ## Later (owner wants, not now)
 - Sync to the org's Excel files: when staff update the app, the matching Excel sheets update automatically (one-way, app → Excel; the app stays the source of truth). Possible via Microsoft Graph if the files live in OneDrive/SharePoint; likely needs the org's IT to approve an app connection. Fallback with no IT needed: "Download as Excel" in the same layout as the current sheets.
+
+## Accounts and security (approved 2026-12-16)
+- Roles: **Admin** (program manager: everything, invites, exports), **Lead** (shift leads, shelter coordinators: daily posts, coverage, tent moves, all handoffs), **Staff** (shelter staff, case managers: own shifts, today's posts, tasks, wellness checks, handoffs).
+- Invite-only, no public sign-up; deactivating a person cuts access at once.
+- Security modeled on Surfdesk: row-level security on every table; one source of the signed-in user (`requireUser()`); 30-min idle auto-lock plus sign-out at shift end; face/fingerprint unlock (Supabase passkeys); sign-in code required for Admins; new-device sign-in email; activity log of every change; Admin-only exports, logged; bot check + rate limits on login; security headers; client info never in notifications, emails or URLs.
+- Left out on purpose: owner command center, AI features, 30-day stay-signed-in, marketing pieces.
