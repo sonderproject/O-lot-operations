@@ -49,6 +49,8 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - Assign to a person, a shift, or everyone. Daily/weekly repeating tasks allowed.
 - Model on Surfdesk's tasks (read-only reference).
 - Staff check off person tasks assigned to them and tasks for a shift they are working (today only). "Everyone" tasks are checked off by Lead/Admin. Each person sees "My tasks" on the board and on Today; checking off there shows on the board with who and when.
+- Tasks have an optional time; the board sorts each shift by time (3rd shift wraps past midnight), untimed tasks last.
+- Loaded from the org's reset docs (2026-12-16): Lead/Shelter Coordinator reset → daily and weekly tasks per shift. Case Management reset → each CM (Julie, Jordan, Gio) gets their own copy of the shared CM daily schedule on their work days (43 tasks total). CMs' specialty duties are NOT in the system (owner: they already know them). Leads/Admins edit or remove any of these on the board.
 
 ## Handoff for Teams (decided 2026-12-16)
 - Handoffs are still posted in Microsoft Teams; the app's Handoff page (Lead/Admin only) builds the text. Fields: incidents/events, important notices & changes, equipment checklist: Radios, Keys, Phones, each "All in" or "Missing", plus a note for what is missing and who has it, other notes, follow-ups.
