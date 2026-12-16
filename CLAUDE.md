@@ -11,6 +11,7 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - Store only: full name, tent number, UID. No birthdays, medical, or other vital info.
 - Client data is staff-only (logged-in), never on public pages.
 - Exception (owner, 2026-12-16): the copied shift handoff for Microsoft Teams may include participant full names with tent numbers.
+- Exception (owner, 2026-12-16): the roster workbook's trackers come into the app, staff-only and logged: Services Provided + Micro-Services Log, CM Appointments, Housing Tracker, Participant Grievances, Exits history (reason, suspension time), Treatment (primary need, assigned staff), Income tracker (income source, benefits, WRP). Owner accepted the privacy risk. Wi-Fi passwords stay OUT of the app.
 
 ## Devices
 - Staff use work phones that stay on site (not taken home). Design mobile-first; logins must be per person and not stay signed in across shifts.
@@ -24,7 +25,7 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 ## Accounts and security (approved 2026-12-16)
 - Roles (revised by owner 2026-12-16, modeled on Surfdesk): staff do the everyday work. **Staff** and **Lead** see everything else and add/change posts, shift notes and supplies. **Shift handoffs are Lead and Admin only** (owner, 2026-12-16): staff don't see the Handoff tab, handoffs on Today, or handoff data (enforced in the database). **Admin** has full access and is the only one who changes coverage (call-outs, covers, PTO), sees the activity log (who did what) and manages people, invites, schedules and shift settings.
 - Invite-only, no public sign-up; deactivating a person cuts access at once.
-- Security modeled on Surfdesk: row-level security on every table; one source of the signed-in user (`requireUser()`); 30-min idle auto-lock plus sign-out at shift end; face/fingerprint unlock (Supabase passkeys); new-device sign-in email; activity log of every change; Admin-only exports, logged; bot check + rate limits on login; security headers; client info never in notifications, emails or URLs.
+- Security modeled on Surfdesk: row-level security on every table; one source of the signed-in user (`requireUser()`); 30-min idle auto-lock plus sign-out at shift end; face/fingerprint unlock (Supabase passkeys); new-device sign-in email; activity log of every change; exports open to everyone signed in (owner, 2026-12-16), PDF / Excel / CSV, every export logged; bot check + rate limits on login; security headers; client info never in notifications, emails or URLs.
 - Left out on purpose: owner command center, AI features, 30-day stay-signed-in, marketing pieces.
 
 ## Phase 1 build (2026-12-16)
@@ -40,7 +41,9 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - Tier II = Site 2 (S2), Tier V = Site V (SV). Roster imported from the org's Resident Roster (tent, full name, Clarity UID only; Wi-Fi, exit reasons, suspensions and high-needs lists never stored).
 - Wellness rounds: morning 10–11 am, evening 6:30 pm. One tap per person: Here / Not here / Locked. Optional note is tent condition only, no health or ADL details.
 - Missed checks: 2 in a row = flagged (replaces Site 2 whiteboard); 3+ = alert to Lead/Admin to follow up; Locked doesn't count either way; resets when present.
-- Intake into an open tent: all staff. Moves, exits, edits, tent offline/open, marking alerts followed up: Lead and Admin only.
+- Intake, edits and tent moves: all staff (owner, 2026-12-16). Exits/removals, tent offline/open, marking alerts followed up: Lead and Admin only.
+- Clickable site map (owner, 2026-12-16): built from the roster's Map sheet layout; tap a tent to see who's in it.
+- Uploads (owner, 2026-12-16): blank form templates on Forms, plus signed/filled forms attached to a client; private storage, signed-in only.
 - Forms (`/ops/forms`): printable daily wellness roster per site. Declutter and TOS/exit notices: waiting on the owner's templates.
 
 ## Tasks (decided 2026-12-16, built `/ops/tasks`)
