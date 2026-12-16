@@ -47,6 +47,15 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - Uploads (owner, 2026-12-16): blank form templates on Forms, plus signed/filled forms attached to a client; private storage, signed-in only.
 - Forms (`/ops/forms`): printable daily wellness roster per site. Declutter and TOS/exit notices: waiting on the owner's templates.
 
+## Records, exports, uploads, map (built 2026-12-16)
+- `/ops/records`: one `records` table for every tracker (kind: service, appointment, housing, grievance, treatment, income, exit, suspension); kind fields defined in `lib/ops/records.ts`. Imported 1,317 rows from the roster workbook (`scripts/import/trackers_to_sql.py`; client data loaded via the API, never committed). Suspensions tab's client list came in too (owner said "everything except Wi-Fi").
+- Everyone adds/edits tracker entries; exits and suspensions are Lead/Admin; removing is Lead/Admin (RLS). A Lead/Admin exit on a tent page also adds a Records → Exits entry.
+- Search on lists filters on the phone, so names never go into URLs. Record and file links use ids only.
+- Exports: `/ops/export?list=…&format=pdf|xlsx|csv` (exceljs + pdfkit, Surfdesk's pattern); "Export everything" on Forms; logged in `access_log` (also Clarity note copies and file downloads), shown to Admin on Activity.
+- Uploads: private bucket `ops-files`, files go phone → storage via signed upload URL, 10 MB max, PDF/Word/photos; download via `/ops/files/[id]` (60-second signed link, logged).
+- Site map `/ops/tents/map` from `lib/ops/map-layout.ts` (generated from the Map tab, codes only). Animals per tent: everyone sets the count.
+- Reference (`/ops/forms/reference`): suspension policy + post quick reference, from `lib/ops/reference.ts`.
+
 ## Tasks (decided 2026-12-16, built `/ops/tasks`)
 - One shared Tasks board for the day that everyone sees: who's assigned what, plus general tasks for everyone.
 - Lead and Admin add, assign, change and delete tasks. Staff can't change tasks but can comment on any task and check off tasks assigned to them.

@@ -5,7 +5,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  `connect-src 'self'${dev ? " ws:" : ""}`,
+  `connect-src 'self' ${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""}${dev ? " ws:" : ""}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -15,6 +15,9 @@ const csp = [
 /** @type {import('next').NextConfig} */
 export default {
   poweredByHeader: false,
+  // pdfkit loads its font metrics from its own folder at runtime (same setup as Surfdesk).
+  serverExternalPackages: ["pdfkit"],
+  outputFileTracingIncludes: { "/ops/export": ["./node_modules/pdfkit/js/data/**"] },
   experimental: { serverActions: { bodySizeLimit: "12mb" } },
   async headers() {
     return [{

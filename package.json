@@ -2,16 +2,28 @@
   "name": "o-lot-ops",
   "version": "0.1.0",
   "private": true,
-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource-variable/outfit": "^5.3.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.0",
+    "exceljs": "^4.4.0",
     "lucide-react": "^0.468.0",
     "next": "^15.5.29",
+    "pdfkit": "^0.20.2",
     "react": "^18",
     "react-dom": "^18"
   },
-  "devDependencies": { "@types/node": "^22", "@types/react": "^18", "@types/react-dom": "^18", "typescript": "^5" }
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/pdfkit": "^0.17.7",
+    "@types/react": "^18",
+    "@types/react-dom": "^18",
+    "typescript": "^5"
+  }
 }

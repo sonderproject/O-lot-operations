@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase/server";
 import { loadTents } from "@/lib/ops/tents";
 import { shelterNow } from "@/lib/ops/time";
 import { tentRow } from "@/lib/ops/wellness";
+import ExportLinks from "@/components/ops/ExportLinks";
 
 // Links carry tent ids only, never names (client info stays out of URLs).
 export default async function Tents({ searchParams }: { searchParams: Promise<{ site?: string; row?: string; show?: string }> }) {
@@ -49,9 +50,11 @@ export default async function Tents({ searchParams }: { searchParams: Promise<{ 
           {rows.map((r) => <Link key={r} className={`btn small${sp.row === r ? " primary" : ""}`} href={href({ row: r })}>{r}</Link>)}
         </div>}
         <div className="row" style={{ fontSize: ".85rem" }}>
+          <Link href={`/ops/tents/map?site=${site}`}>Site map</Link>
           <Link href={`/ops/wellness?site=${site}`}>Start wellness check</Link>
           <Link href={`/ops/forms/roster?site=${site}`}>Print roster</Link>
         </div>
+        <ExportLinks list="roster" label="Export roster" />
       </section>
 
       <section className="card list">
@@ -69,13 +72,14 @@ export default async function Tents({ searchParams }: { searchParams: Promise<{ 
                     return <span key={p.id} style={{ display: "block" }}>{p.full_name}<span className="muted" style={{ fontSize: ".8rem" }}>{p.uid ? ` · ${p.uid}` : " · no UID"}</span>
                       {s >= 3 ? <span className="tag urgent" style={{ marginLeft: 6 }}>{s} missed</span> : s === 2 ? <span className="tag warn" style={{ marginLeft: 6 }}>2 missed</span> : null}</span>;
                   })}
+                {!!t.animals && <span className="muted" style={{ display: "block", fontSize: ".8rem" }}>{t.animals} animal{t.animals > 1 ? "s" : ""}</span>}
                 {t.note && <span className="muted" style={{ display: "block", fontSize: ".8rem" }}>{t.note}</span>}
               </span>
             </Link>
           );
         })}
       </section>
-      {me.role === "staff" && <p className="muted" style={{ fontSize: ".85rem" }}>Anyone can move a new person into a vacant tent. Moves and exits are done by a Lead or Admin.</p>}
+      {me.role === "staff" && <p className="muted" style={{ fontSize: ".85rem" }}>Anyone can move people in, move them to another tent or fix a name or UID. Exits are done by a Lead or Admin.</p>}
     </>
   );
 }

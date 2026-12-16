@@ -1,0 +1,108 @@
+import { NextResponse } from "next/server";
+import { supabase } from "@/lib/supabase/server";
+import { CONTENT_TYPES, fileStem, render, type ExportFormat, type ExportTable } from "@/lib/export/table";
+import { KIND, KINDS, exportRows, isKind, type Rec } from "@/lib/ops/records";
+import { fetchAll } from "@/lib/ops/fetch-all";
+import { addDays, shelterNow } from "@/lib/ops/time";
+import { STATUS_LABEL, ROUND_SHORT, type CheckStatus, type Round } from "@/lib/ops/wellness";
+import { loadTents } from "@/lib/ops/tents";
+
+// Exports (owner, 2026-12-16): everyone signed in, PDF / Excel / CSV, every export logged.
+// pdfkit and exceljs need Node APIs.
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const FORMATS: ExportFormat[] = ["pdf", "xlsx", "csv"];
+type Sb = Awaited<ReturnType<typeof supabase>>;
+const LISTS = ["roster", "wellness", "supplies", "tasks", "all", ...KINDS.map((k) => k.kind)] as const;
+
+async function records(sb: Sb, kind: (typeof KINDS)[number]["kind"], status: string, meta: string): Promise<ExportTable> {
+  const rows = await fetchAll<Rec>((a, b) => {
+    let q = sb.from("records").select("id,kind,participant_id,client_name,uid,tent,day,status,fields,note,created_at").eq("kind", kind);
+    if (status) q = q.eq("status", status);
+    return q.order("day", { ascending: false, nullsFirst: false }).order("id").range(a, b);
+  });
+  return { title: KIND[kind].label + (status ? ` (${status})` : ""), meta: `${meta} · ${rows.length} rows`, ...exportRows(kind, rows) };
+}
+
+async function roster(sb: Sb, meta: string): Promise<ExportTable> {
+  const { tents, inTent, streak } = await loadTents(sb, shelterNow().day);
+  const { data: sites } = await sb.from("sites").select("code,name");
+  const siteName = new Map((sites ?? []).map((s) => [s.code, s.name]));
+  const body: string[][] = [];
+  for (const t of tents) {
+    const ps = inTent.get(t.id) ?? [];
+    const base = [siteName.get(t.site_code) ?? t.site_code, t.code, t.status === "offline" ? "Offline" : ps.length ? "Occupied" : "Vacant", String(t.animals ?? 0)];
+    if (!ps.length) body.push([...base, "", "", "", t.note]);
+    for (const p of ps) body.push([...base, p.full_name, p.uid, String(streak(p.id).streak || ""), t.note]);
+  }
+  return { title: "Roster", meta: `${meta} · ${tents.length} tents`, headers: ["Site", "Tent", "Tent status", "Animals", "Full name", "Clarity UID", "Missed checks in a row", "Tent note"], body };
+}
+
+async function wellness(sb: Sb, meta: string): Promise<ExportTable> {
+  const from = addDays(shelterNow().day, -30);
+  const [checks, { data: people }, { data: tents }, { data: profs }] = await Promise.all([
+    fetchAll<{ participant_id: string; tent_id: string | null; day: string; round: Round; status: CheckStatus; note: string; checked_by: string | null; checked_at: string }>((a, b) =>
+      sb.from("wellness_checks").select("participant_id,tent_id,day,round,status,note,checked_by,checked_at").gte("day", from).order("day", { ascending: false }).order("id").range(a, b)),
+    sb.from("participants").select("id,full_name,uid"),
+    sb.from("tents").select("id,code,site_code"),
+    sb.from("profiles").select("id,full_name,email"),
+  ]);
+  const p = new Map((people ?? []).map((x) => [x.id, x]));
+  const t = new Map((tents ?? []).map((x) => [x.id, x]));
+  const who = new Map((profs ?? []).map((x) => [x.id, x.full_name || x.email]));
+  const body = checks.map((c) => [c.day, ROUND_SHORT[c.round], t.get(c.tent_id ?? "")?.site_code ?? "", t.get(c.tent_id ?? "")?.code ?? "",
+    p.get(c.participant_id)?.full_name ?? "", p.get(c.participant_id)?.uid ?? "", STATUS_LABEL[c.status], c.note, who.get(c.checked_by ?? "") ?? "",
+    new Date(c.checked_at).toLocaleTimeString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit" })]);
+  return { title: "Wellness checks", meta: `${meta} · last 30 days · ${body.length} checks`, headers: ["Date", "Round", "Site", "Tent", "Full name", "Clarity UID", "Result", "Tent note", "Checked by", "Time"], body };
+}
+
+async function supplies(sb: Sb, meta: string): Promise<ExportTable> {
+  const { data } = await sb.from("supplies").select("name,kind,site_code,location,unit,on_hand,low_at,note,active").order("kind").order("name");
+  const body = (data ?? []).map((s) => [s.name, s.kind === "operational" ? "Operational" : "Participant", s.site_code ?? "Both", s.location, s.unit, String(s.on_hand), String(s.low_at), s.on_hand <= s.low_at ? "Low" : "", s.active ? "" : "Hidden", s.note]);
+  return { title: "Supplies", meta: `${meta} · ${body.length} items`, headers: ["Item", "Type", "Site", "Kept at", "Unit", "On hand", "Low at", "Low?", "Hidden", "Note"], body };
+}
+
+async function tasks(sb: Sb, meta: string): Promise<ExportTable> {
+  const [{ data }, { data: staff }] = await Promise.all([
+    sb.from("tasks").select("title,details,site_code,assign_kind,staff_id,shift,at,repeat,weekdays,starts_on,ends_on").eq("active", true).order("shift").order("at"),
+    sb.from("staff").select("id,full_name"),
+  ]);
+  const name = new Map((staff ?? []).map((s) => [s.id, s.full_name]));
+  const DAYS = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const body = (data ?? []).map((t) => [t.at ? String(t.at).slice(0, 5) : "", t.title, t.assign_kind === "person" ? name.get(t.staff_id) ?? "" : t.assign_kind === "shift" ? "Shift" : "Everyone",
+    t.shift ? `${t.shift}` : "", t.repeat === "weekly" ? `Weekly: ${(t.weekdays ?? []).map((d: number) => DAYS[d]).join(", ")}` : t.repeat === "daily" ? "Daily" : `Once (${t.starts_on})`, t.site_code ?? "", t.details]);
+  return { title: "Tasks", meta: `${meta} · ${body.length} tasks`, headers: ["Time", "Task", "Assigned to", "Shift", "Repeats", "Site", "Details"], body };
+}
+
+export async function GET(req: Request) {
+  const sb = await supabase();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  const { data: me } = await sb.from("profiles").select("active").eq("id", user.id).maybeSingle();
+  if (!me?.active) return NextResponse.json({ error: "No access" }, { status: 403 });
+
+  const sp = new URL(req.url).searchParams;
+  const format = sp.get("format") as ExportFormat;
+  const list = sp.get("list") ?? "";
+  if (!FORMATS.includes(format) || !(LISTS as readonly string[]).includes(list)) return NextResponse.json({ error: "Unknown export" }, { status: 400 });
+  const status = (sp.get("status") ?? "").slice(0, 60);
+  const day = shelterNow().day;
+  const meta = `O-lot Ops · exported ${day}`;
+
+  let tables: ExportTable[];
+  if (list === "all" && format === "csv") return NextResponse.json({ error: "Export everything is Excel or PDF" }, { status: 400 });
+  if (list === "all") {
+    tables = [await roster(sb, meta), await wellness(sb, meta), ...(await Promise.all(KINDS.map((k) => records(sb, k.kind, "", meta)))), await supplies(sb, meta), await tasks(sb, meta)];
+  } else if (isKind(list)) tables = [await records(sb, list, KIND[list].statuses.includes(status) ? status : "", meta)];
+  else tables = [await (list === "roster" ? roster : list === "wellness" ? wellness : list === "supplies" ? supplies : tasks)(sb, meta)];
+
+  const rows = tables.reduce((n, t) => n + t.body.length, 0);
+  const { error: logErr } = await sb.from("access_log").insert({ action: "export", what: `${list}${status ? ` (${status})` : ""} as ${format}`, rows });
+  if (logErr) return NextResponse.json({ error: "Couldn't log the export" }, { status: 500 });
+  const buf = await render(format, tables);
+  const name = `${fileStem(list === "all" ? "O-lot-Ops-everything" : tables[0].title)}-${day}.${format}`;
+  return new NextResponse(new Uint8Array(buf), {
+    headers: { "Content-Type": CONTENT_TYPES[format], "Content-Disposition": `attachment; filename="${name}"`, "Cache-Control": "no-store" },
+  });
+}

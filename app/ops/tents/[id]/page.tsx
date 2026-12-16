@@ -5,10 +5,13 @@ import { canHandoff, requireLead, requireUser } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
 import { loadTents } from "@/lib/ops/tents";
 import { dayLabel, shelterNow } from "@/lib/ops/time";
-import { ROUND_SHORT, STATUS_LABEL, needsEscalation, type Check } from "@/lib/ops/wellness";
+import { ROUND_SHORT, STATUS_LABEL, byTent, needsEscalation, type Check } from "@/lib/ops/wellness";
+import { KIND, KINDS, shortDate, type Kind } from "@/lib/ops/records";
+import { deleteFile } from "@/lib/ops/files-actions";
+import Uploader from "@/components/ops/Uploader";
 
-// Intake into an open tent: everyone. Move, exit, edit, tent status, escalation review: Lead and Admin
-// (owner's rule; also enforced by row-level security). Client data: full name, tent, UID only.
+// Intake, edits and moves: everyone (owner, 2026-12-16). Exit, tent status, escalation review: Lead and Admin
+// (also enforced by row-level security). Each person's tracker records and signed forms show here.
 
 const text = (fd: FormData, k: string, max: number) => String(fd.get(k) ?? "").trim().slice(0, max);
 function back(id: string, msg: string): never { revalidatePath("/ops", "layout"); redirect(`/ops/tents/${id}?${msg}`); }
@@ -27,7 +30,7 @@ async function intake(tentId: string, fd: FormData) {
 
 async function editPerson(tentId: string, pid: string, fd: FormData) {
   "use server";
-  await requireLead();
+  await requireUser();
   const full_name = text(fd, "full_name", 120);
   if (!full_name) back(tentId, "err=name");
   const { error } = await (await supabase()).from("participants").update({ full_name, uid: text(fd, "uid", 40) }).eq("id", pid);
@@ -36,7 +39,7 @@ async function editPerson(tentId: string, pid: string, fd: FormData) {
 
 async function move(tentId: string, pid: string, fd: FormData) {
   "use server";
-  await requireLead();
+  await requireUser();
   const to = text(fd, "to", 40);
   const sb = await supabase();
   const { data: t } = await sb.from("tents").select("id,status").eq("id", to).maybeSingle();
@@ -49,9 +52,23 @@ async function move(tentId: string, pid: string, fd: FormData) {
 async function exitPerson(tentId: string, pid: string, fd: FormData) {
   "use server";
   await requireLead();
-  const { error } = await (await supabase()).from("participants")
-    .update({ active: false, tent_id: null, exited_on: shelterNow().day, exit_reason: text(fd, "reason", 200) }).eq("id", pid);
+  const me = await requireLead();
+  const sb = await supabase();
+  const { data: p } = await sb.from("participants").select("full_name,uid,created_at").eq("id", pid).maybeSingle();
+  const { data: t } = await sb.from("tents").select("code").eq("id", tentId).maybeSingle();
+  const reason = text(fd, "reason", 200), day = shelterNow().day;
+  const { error } = await sb.from("participants").update({ active: false, tent_id: null, exited_on: day, exit_reason: reason }).eq("id", pid);
+  if (!error && p) await sb.from("records").insert({ kind: "exit", participant_id: pid, client_name: p.full_name, uid: p.uid, tent: t?.code ?? "", day,
+    fields: { reason, ...(text(fd, "suspension", 60) ? { suspension: text(fd, "suspension", 60) } : {}) }, note: text(fd, "note", 2000), created_by: me.id, updated_by: me.id });
   back(tentId, error ? "err=save" : "ok=exited");
+}
+
+async function setAnimals(tentId: string, fd: FormData) {
+  "use server";
+  await requireUser();
+  const n = Math.max(0, Math.min(20, Number(fd.get("animals")) || 0));
+  const { error } = await (await supabase()).rpc("set_tent_animals", { p_tent: tentId, p_n: n });
+  back(tentId, error ? "err=save" : "ok=animals");
 }
 
 async function reviewed(tentId: string, pid: string) {
@@ -78,7 +95,7 @@ const MSG: Record<string, string> = {
   "err=name": "Enter the person's full name.", "err=uid": "That UID is already on someone in a tent.", "err=save": "Couldn't save. Try again.",
   "err=offline": "This tent is offline. Open it first.", "err=move": "Pick an open tent to move to.", "err=occupied": "Move or exit the people in this tent first.",
   "ok=in": "Moved in.", "ok=saved": "Saved.", "ok=moved": "Moved to this tent.", "ok=exited": "Exited. They're off the roster.",
-  "ok=reviewed": "Marked as reviewed. The alert clears until they miss again.", "ok=tent": "Tent saved.",
+  "ok=reviewed": "Marked as reviewed. The alert clears until they miss again.", "ok=tent": "Tent saved.", "ok=animals": "Animal count saved.",
 };
 
 export default async function TentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ err?: string; ok?: string }> }) {
@@ -88,12 +105,20 @@ export default async function TentPage({ params, searchParams }: { params: Promi
   const sp = await searchParams;
   const msg = sp.err ? MSG[`err=${sp.err}`] : sp.ok ? MSG[`ok=${sp.ok}`] : null;
   const sb = await supabase();
-  const { data: tent } = await sb.from("tents").select("id,site_code,code,status,note").eq("id", id).maybeSingle();
+  const { data: tent } = await sb.from("tents").select("id,site_code,code,status,note,animals").eq("id", id).maybeSingle();
   if (!tent) notFound();
   const { tents, inTent, checks, streak } = await loadTents(sb, shelterNow().day, tent.site_code);
   const { data: site } = await sb.from("sites").select("name").eq("code", tent.site_code).maybeSingle();
   const ps = inTent.get(tent.id) ?? [];
-  const vacant = tents.filter((t) => t.status === "open" && t.id !== tent.id && !inTent.get(t.id)?.length);
+  const targets = tents.filter((t) => t.status === "open" && t.id !== tent.id)
+    .sort((a, b) => (inTent.get(a.id)?.length ?? 0) - (inTent.get(b.id)?.length ?? 0) || byTent(a.code, b.code));
+  const pids = ps.map((p) => p.id);
+  const [{ data: recs }, { data: files }] = pids.length ? await Promise.all([
+    sb.from("records").select("id,kind,participant_id,day,status,fields").in("participant_id", pids).order("day", { ascending: false, nullsFirst: false }),
+    sb.from("files").select("id,participant_id,name,created_at,uploaded_by").eq("kind", "client").in("participant_id", pids).order("created_at", { ascending: false }),
+  ]) : [{ data: [] }, { data: [] }];
+  const recsFor = (pid: string) => (recs ?? []).filter((r) => r.participant_id === pid) as { id: string; kind: Kind; day: string | null; status: string; fields: Record<string, string> }[];
+  const filesFor = (pid: string) => (files ?? []).filter((f) => f.participant_id === pid);
   const recent = (pid: string) => (checks as Check[]).filter((c) => c.participant_id === pid)
     .sort((a, b) => b.day.localeCompare(a.day) || b.round.localeCompare(a.round)).slice(0, 6);
 
@@ -115,8 +140,37 @@ export default async function TentPage({ params, searchParams }: { params: Promi
             <div className="chips">{recent(p.id).map((c) => (
               <span key={c.day + c.round} className={`chip ${c.status === "not_present" ? "miss" : ""}`}>{dayLabel(c.day, { month: "short", day: "numeric" })} {ROUND_SHORT[c.round]}: {STATUS_LABEL[c.status]}</span>
             ))}{recent(p.id).length === 0 && <span className="muted">No checks yet.</span>}</div>
-            {lead && <>
-              <details><summary>Edit name or UID</summary>
+            <details><summary>Records ({recsFor(p.id).length})</summary>
+              <div className="list" style={{ marginTop: 6 }}>
+                {recsFor(p.id).map((r) => (
+                  <Link key={r.id} href={`/ops/records/${r.id}`} className="li rec">
+                    <div><b>{KIND[r.kind].label}</b>{r.status && <> · {r.status}</>}</div>
+                    <div className="muted" style={{ fontSize: ".85rem" }}>{[shortDate(r.day), r.fields?.item || r.fields?.reason || r.fields?.need || r.fields?.category || r.fields?.group].filter(Boolean).join(" · ") || "Open for the Clarity note"}</div>
+                  </Link>
+                ))}
+                {recsFor(p.id).length === 0 && <p className="muted">No records yet.</p>}
+              </div>
+              <form action="/ops/records" className="row" style={{ marginTop: 6 }}>
+                <input type="hidden" name="pid" value={p.id} />
+                <select className="input grow" name="k" aria-label="Tracker">
+                  {KINDS.filter((k) => !k.leadOnly || lead).map((k) => <option key={k.kind} value={k.kind}>{k.label}</option>)}
+                </select>
+                <button className="btn small">Add record</button>
+              </form>
+            </details>
+            <details><summary>Signed forms ({filesFor(p.id).length})</summary>
+              <div className="list" style={{ marginTop: 6 }}>
+                {filesFor(p.id).map((f) => (
+                  <div key={f.id} className="li"><div className="row">
+                    <a className="grow" href={`/ops/files/${f.id}`}>{f.name}</a>
+                    <span className="muted" style={{ fontSize: ".8rem" }}>{new Date(f.created_at).toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric" })}</span>
+                    {(lead || f.uploaded_by === me.id) && <form action={deleteFile.bind(null, f.id)}><button className="btn small danger">Remove</button></form>}
+                  </div></div>
+                ))}
+              </div>
+              <div style={{ marginTop: 6 }}><Uploader kind="client" pid={p.id} label="Upload a signed form" /></div>
+            </details>
+            <details><summary>Edit name or UID</summary>
                 <form action={editPerson.bind(null, tent.id, p.id)} className="stack" style={{ marginTop: 8 }}>
                   <input className="input" name="full_name" defaultValue={p.full_name} maxLength={120} required aria-label="Full name" />
                   <input className="input" name="uid" defaultValue={p.uid} maxLength={40} placeholder="Clarity UID" aria-label="Clarity UID" />
@@ -125,17 +179,19 @@ export default async function TentPage({ params, searchParams }: { params: Promi
               <details><summary>Move to another tent</summary>
                 <form action={move.bind(null, tent.id, p.id)} className="row" style={{ marginTop: 8 }}>
                   <select className="input grow" name="to" required aria-label="Move to tent">
-                    <option value="">Pick a vacant tent</option>
-                    {vacant.map((t) => <option key={t.id} value={t.id}>{t.code}</option>)}
+                    <option value="">Pick a tent</option>
+                    {targets.map((t) => { const n = inTent.get(t.id)?.length ?? 0; return <option key={t.id} value={t.id}>{t.code}{n ? ` (${n} in it)` : " (vacant)"}</option>; })}
                   </select>
                   <button className="btn small">Move</button>
                 </form></details>
-              <details><summary>Exit from the program</summary>
+              {lead && <details><summary>Exit from the program</summary>
                 <form action={exitPerson.bind(null, tent.id, p.id)} className="stack" style={{ marginTop: 8 }}>
                   <input className="input" name="reason" maxLength={200} placeholder="Reason, e.g. housed, moved out, no-show" aria-label="Exit reason" />
+                  <input className="input" name="suspension" maxLength={60} placeholder="Suspension time, if any (e.g. 30 days)" aria-label="Suspension time" />
+                  <textarea name="note" maxLength={2000} rows={2} placeholder="Notes (optional)" aria-label="Exit notes" />
                   <button className="btn small danger">Exit</button>
-                </form></details>
-            </>}
+                  <span className="muted" style={{ fontSize: ".85rem" }}>This also adds an entry to Records → Exits.</span>
+                </form></details>}
           </section>
         );
       })}
@@ -147,8 +203,16 @@ export default async function TentPage({ params, searchParams }: { params: Promi
           <input className="input" name="uid" maxLength={40} placeholder="Clarity UID" aria-label="Clarity UID" autoComplete="off" />
           <button className="btn primary">Move in</button>
         </form>
-        <p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>Name, tent and UID only. No birthdays or health info.</p>
+        <p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>Name, tent and UID here. Other details go in Records.</p>
       </section>}
+
+      <section className="card stack">
+        <h2 className="section-title">Animals in this tent</h2>
+        <form action={setAnimals.bind(null, tent.id)} className="row">
+          <input className="input" style={{ width: 90 }} type="number" name="animals" min={0} max={20} defaultValue={tent.animals ?? 0} aria-label="Number of animals" />
+          <button className="btn small">Save</button>
+        </form>
+      </section>
 
       {lead && <section className="card stack">
         <h2 className="section-title">Tent</h2>

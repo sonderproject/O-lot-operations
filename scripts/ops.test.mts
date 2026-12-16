@@ -139,3 +139,28 @@ test("handoff: text sections", () => {
   assert.doesNotMatch(t, /\nNOTES\n/);
   assert.match(t, /FOLLOW-UPS FOR NEXT SHIFT\nCall maintenance$/);
 });
+
+import { clarityNote, readRecordForm, exportRows, usDate } from "../lib/ops/records.ts";
+
+test("Clarity note: service in the Post Reference Matrix style", () => {
+  const n = clarityNote({ id: "x", kind: "service", participant_id: null, client_name: "Pat Doe", uid: "AB12CD34E", tent: "C4", day: "2026-12-16",
+    status: "Provided", fields: { category: "Basic Needs / Hygiene / Food", item: "Issued 1 razor, toothbrush", contact: "In-Person" }, note: "" });
+  assert.equal(n, "12/16/2026 · Basic Needs / Hygiene / Food\nIssued 1 razor, toothbrush for Pat Doe (Clarity UID AB12CD34E), tent C4 (in-person).\nStatus: Provided.");
+});
+
+test("Clarity note: exit and suspension", () => {
+  assert.match(clarityNote({ id: "x", kind: "exit", participant_id: null, client_name: "Pat Doe", uid: "", tent: "V-A2", day: "2026-12-01", status: "", fields: { reason: "Housing PSH" }, note: "" }),
+    /^12\/1\/2026 · Program exit\nPat Doe, tent V-A2 exited: Housing PSH\.$/);
+  assert.match(clarityNote({ id: "x", kind: "suspension", participant_id: null, client_name: "Pat Doe", uid: "1", tent: "", day: "2026-11-01", status: "Active", fields: { end_on: "2026-12-01" }, note: "" }),
+    /suspended from 11\/1\/2026 to 12\/1\/2026\.\nStatus: Active\.$/);
+});
+
+test("Record form keeps only known fields and valid values", () => {
+  const fd: Record<string, string> = { day: "2026-12-16", status: "Bogus", f_category: "Not a category", f_item: "Bus pass", f_follow_up: "12/20", f_secret: "x", note: " hi " };
+  const r = readRecordForm("service", (k) => fd[k] ?? "");
+  assert.deepEqual(r, { day: "2026-12-16", status: "", fields: { item: "Bus pass" }, note: "hi" });
+  assert.equal(usDate("2026-03-05"), "3/5/2026");
+  const e = exportRows("income", [{ id: "1", kind: "income", participant_id: null, client_name: "A", uid: "U", tent: "A1", day: null, status: "No income", fields: { monthly: "290" }, note: "" }]);
+  assert.equal(e.headers[4], "Action category");
+  assert.equal(e.body[0][6], "$290");
+});
