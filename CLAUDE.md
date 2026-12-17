@@ -90,3 +90,10 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - Handoffs are still posted in Microsoft Teams; the app's Handoff page (Lead/Admin only) builds the text. Fields: incidents/events, important notices & changes, equipment checklist: Radios, Keys, Phones, each "All in" or "Missing", plus a note for what is missing and who has it, other notes, follow-ups.
 - "Generate handoff for Teams" adds data for the chosen day + shift: roster changes in the shift window (move-ins, moves, exits, with names), wellness & tent counts, missed 2+/3+ (tent + name), tasks done / not done. Editable, then "Copy for Teams". "Save handoff in the app" keeps a copy.
 - Roster changes come from `public.handoff_roster_changes()` (security definer, Lead/Admin only, max 12-hour window); the advisor warning about it is expected.
+
+## Admin control panel (owner, 2026-12-17; planned, not built yet, owner adding more features first)
+- Light / Dark button for the whole app in the top bar.
+- Admin control panel: upload and manage documents and notices. TOS (exit) notices are Admin only to print and serve; other notices (e.g. declutter) any staff can print.
+- TOS notice is the org's legal / city template: the app fills in the client info and reason, then it's printed and signed by hand. Layout and wording must stay exactly as the template.
+- Extras chosen: notice deadlines on Today, sign out a person's phone remotely, a copy of each served notice saved on the client's file.
+- Accounts: Admin changes a person's role. No per-person permission switches (owner: handoffs, exits, coverage, tasks are "all admin only"; whether Leads keep handoffs/exits is being confirmed).
