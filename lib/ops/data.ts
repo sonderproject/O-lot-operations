@@ -7,7 +7,7 @@ export type Site = { code: string; name: string; active: boolean };
 
 export async function loadBase(sb: SupabaseClient) {
   const [staff, patterns, shiftTypes] = await Promise.all([
-    sb.from("staff").select("id,full_name,active,position,home_shift,profile_id").order("full_name"),
+    sb.from("staff").select("id,full_name,active,position,home_shift,profile_id,removed_at").order("full_name"),
     sb.from("staff_patterns").select("staff_id,weekday,shift"),
     sb.from("shift_types").select("code,label,starts,ends,min_staff").order("code"),
   ]);

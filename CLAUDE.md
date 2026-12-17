@@ -26,6 +26,8 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 ## Accounts and security (approved 2026-12-16)
 - Roles (revised by owner 2026-12-16, modeled on Surfdesk): staff do the everyday work. **Staff** and **Lead** see everything else and add/change posts, shift notes and supplies. **Shift handoffs are Lead and Admin only** (owner, 2026-12-16): staff don't see the Handoff tab, handoffs on Today, or handoff data (enforced in the database). **Admin** has full access and is the only one who changes coverage (call-outs, covers, PTO), sees the activity log (who did what) and manages people, invites, schedules and shift settings.
 - Invite-only, no public sign-up; deactivating a person cuts access at once.
+- Admin adds, changes and removes staff and logins on Team (owner, 2026-12-17). Remove keeps history: the login is blocked for good and the email freed for a re-invite; the person leaves the staff list, the schedule and posts from today on, and task assignments (a task left with nobody is turned off); past work keeps their name (`public.admin_remove_person`). Admins can't remove themselves.
+- Site map has its own Map tab in the menu (owner, 2026-12-17).
 - Security modeled on Surfdesk: row-level security on every table; one source of the signed-in user (`requireUser()`); 30-min idle auto-lock plus sign-out at shift end; face/fingerprint unlock (Supabase passkeys); new-device sign-in email; activity log of every change; exports open to everyone signed in (owner, 2026-12-16), PDF / Excel / CSV, every export logged; bot check + rate limits on login; security headers; client info never in notifications, emails or URLs.
 - Left out on purpose: owner command center, AI features, 30-day stay-signed-in, marketing pieces.
 
@@ -54,6 +56,7 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - Exports: `/ops/export?list=…&format=pdf|xlsx|csv` (exceljs + pdfkit, Surfdesk's pattern); "Export everything" on Forms; logged in `access_log` (also Clarity note copies and file downloads), shown to Admin on Activity.
 - Uploads: private bucket `ops-files`, files go phone → storage via signed upload URL, 10 MB max, PDF/Word/photos; download via `/ops/files/[id]` (60-second signed link, logged).
 - Site map `/ops/tents/map` from `lib/ops/map-layout.ts` (generated from the Map tab, codes only). Animals per tent: everyone sets the count.
+- Blank forms: Lead/Admin can Change (rename, or replace the file with a new version) and Remove (owner, 2026-12-17).
 - Blank forms have Print and Send buttons (owner, 2026-12-16). Print opens PDFs/photos in the browser; Send opens the phone's share menu with the file. Blank forms only: signed client forms never get Send. Both are logged. Notices are stored as PDF (the tent replacement notice was converted from Word).
 - Reference (`/ops/forms/reference`): suspension policy + post quick reference, from `lib/ops/reference.ts`.
 

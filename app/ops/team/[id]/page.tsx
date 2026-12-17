@@ -25,6 +25,15 @@ async function save(id: string, fd: FormData) {
   redirect(`/ops/team/${id}?saved=1`);
 }
 
+async function removeStaff(id: string) {
+  "use server";
+  await requireAdmin();
+  const { error } = await (await supabase()).rpc("admin_remove_person", { p_staff: id, p_profile: null });
+  if (error) redirect(`/ops/team/${id}?err=remove`);
+  revalidatePath("/ops", "layout");
+  redirect("/ops/team?ok=removed");
+}
+
 export default async function StaffEdit({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; new?: string; err?: string }> }) {
   await requireAdmin();
   const { id } = await params;
@@ -32,7 +41,7 @@ export default async function StaffEdit({ params, searchParams }: { params: Prom
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const sb = await supabase();
   const [{ data: s }, { data: pat }] = await Promise.all([
-    sb.from("staff").select("id,full_name,position,home_shift,active,profile_id").eq("id", id).maybeSingle(),
+    sb.from("staff").select("id,full_name,position,home_shift,active,profile_id").eq("id", id).is("removed_at", null).maybeSingle(),
     sb.from("staff_patterns").select("weekday,shift").eq("staff_id", id),
   ]);
   if (!s) notFound();
@@ -44,6 +53,7 @@ export default async function StaffEdit({ params, searchParams }: { params: Prom
       {sp.new && <div className="flag">Added. Set their weekly schedule below.</div>}
       {sp.err === "name" && <div className="err">Enter a name.</div>}
       {sp.err === "dupe" && <div className="err">Someone else already has that name.</div>}
+      {sp.err === "remove" && <div className="err">Couldn&apos;t remove them. Try again.</div>}
       <form action={save.bind(null, s.id)} className="card">
         <label>Name<input className="input" name="name" defaultValue={s.full_name} required /></label>
         <div className="row">
@@ -63,6 +73,11 @@ export default async function StaffEdit({ params, searchParams }: { params: Prom
         <button className="btn primary">Save</button>
       </form>
       <p className="muted">One-off changes (PTO, call-outs, covering a shift) go on the <Link href="/ops/coverage">Coverage</Link> page, not here.</p>
+      <details className="card">
+        <summary><b>Remove {s.full_name}</b></summary>
+        <p className="muted" style={{ fontSize: ".9rem" }}>Takes them off the staff list, the schedule from today on, task assignments and posts from today on{s.profile_id ? ", and their login stops working for good" : ""}. Past shifts, checks, tasks and the activity log keep their name.</p>
+        <form action={removeStaff.bind(null, s.id)}><button className="btn danger">Remove {s.full_name}</button></form>
+      </details>
     </>
   );
 }

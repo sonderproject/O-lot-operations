@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { canHandoff, requireUser } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
-import { deleteFile } from "@/lib/ops/files-actions";
+import { deleteFile, renameFile } from "@/lib/ops/files-actions";
 import Uploader from "@/components/ops/Uploader";
 import ExportLinks from "@/components/ops/ExportLinks";
 import { FormButtons } from "@/components/ops/FormButtons";
@@ -39,6 +39,16 @@ export default async function Forms() {
               <FormButtons id={f.id} name={f.name} mime={f.mime} />
               {(lead || f.uploaded_by === me.id) && <form action={deleteFile.bind(null, f.id)} style={{ marginLeft: "auto" }}><button className="btn small danger">Remove</button></form>}
             </div>
+            {lead && <details>
+              <summary className="muted" style={{ fontSize: ".85rem" }}>Change</summary>
+              <div className="stack" style={{ marginTop: 6 }}>
+                <form action={renameFile.bind(null, f.id)} className="row">
+                  <input className="input grow" name="name" defaultValue={f.name} maxLength={160} required aria-label="Form name" />
+                  <button className="btn small primary">Rename</button>
+                </form>
+                <Uploader kind="template" replaceId={f.id} label="Replace with a new file" />
+              </div>
+            </details>}
           </div>
         ))}
         {(files ?? []).length === 0 && <p className="muted">No forms uploaded yet.</p>}

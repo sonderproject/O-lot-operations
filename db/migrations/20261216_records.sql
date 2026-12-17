@@ -102,3 +102,7 @@ create policy ops_files_insert on storage.objects for insert to authenticated
   with check (bucket_id = 'ops-files' and app_private.is_member());
 create policy ops_files_delete on storage.objects for delete to authenticated
   using (bucket_id = 'ops-files' and (app_private.is_lead() or owner_id = (select auth.uid())::text));
+
+-- Lead/Admin rename or replace blank forms (owner, 2026-12-16).
+create policy files_update on public.files for update to authenticated
+  using (app_private.is_lead() and kind = 'template') with check (app_private.is_lead() and kind = 'template');

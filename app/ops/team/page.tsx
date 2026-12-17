@@ -60,6 +60,14 @@ async function setMember(id: string, fd: FormData) {
   done("ok=saved");
 }
 
+async function removeLogin(id: string) {
+  "use server";
+  const me = await requireAdmin();
+  if (id === me.id || !/^[0-9a-f-]{36}$/.test(id)) done("err=remove");
+  const { error } = await (await supabase()).rpc("admin_remove_person", { p_staff: null, p_profile: id });
+  done(error ? "err=remove" : "ok=removed");
+}
+
 async function saveSettings(fd: FormData) {
   "use server";
   await requireAdmin();
@@ -74,7 +82,8 @@ async function saveSettings(fd: FormData) {
 
 const MSG: Record<string, string> = {
   "err=name": "Enter a name.", "err=dupe": "Someone with that name is already on the list.", "err=email": "Enter a valid email.",
-  "err=save": "Couldn't save the invite.", "ok=sent": "Invite emailed.", "ok=saved": "Saved.",
+  "err=save": "Couldn't save the invite.", "err=remove": "Couldn't remove them. Try again.",
+  "ok=removed": "Removed. Their login no longer works; past work still shows their name.", "ok=sent": "Invite emailed.", "ok=saved": "Saved.",
   "ok=join": "Invite saved. Ask them to open /join on their work phone and create their account with that email.",
 };
 
@@ -83,11 +92,12 @@ export default async function Team({ searchParams }: { searchParams: Promise<{ e
   const sp = await searchParams;
   const msg = sp.err ? MSG[`err=${sp.err}`] : sp.ok ? MSG[`ok=${sp.ok}`] : null;
   const sb = await supabase();
-  const [{ staff, patterns, shiftTypes }, { sites }, { data: people }, { data: pending }] = await Promise.all([
+  const [{ staff: allStaff, patterns, shiftTypes }, { sites }, { data: people }, { data: pending }] = await Promise.all([
     loadBase(sb), loadPosts(sb),
-    sb.from("profiles").select("id,email,full_name,role,active").order("created_at"),
+    sb.from("profiles").select("id,email,full_name,role,active").is("removed_at", null).order("created_at"),
     sb.from("invites").select("email,role,staff_id").order("created_at"),
   ]);
+  const staff = allStaff.filter((s) => !s.removed_at);
   const days = (id: string) => patterns.filter((p) => p.staff_id === id).length;
   const linked = new Map(staff.filter((s) => s.profile_id).map((s) => [s.profile_id!, s]));
   const staffName = new Map(staff.map((s) => [s.id, s.full_name]));
@@ -142,6 +152,11 @@ export default async function Team({ searchParams }: { searchParams: Promise<{ e
                 <select name="staff" defaultValue={linked.get(p.id)?.id ?? ""} style={{ width: "auto" }}><option value="">No staff link</option>{staff.filter((s) => !s.profile_id || s.profile_id === p.id).map((s) => <option key={s.id} value={s.id}>{s.full_name}</option>)}</select>
                 <label className="check"><input type="checkbox" name="active" defaultChecked={p.active} />Active</label>
                 <button className="btn small">Save</button>
+                <details style={{ flexBasis: "100%" }}>
+                  <summary className="muted" style={{ fontSize: ".85rem" }}>Remove login</summary>
+                  <p className="muted" style={{ margin: "6px 0", fontSize: ".85rem" }}>Their login stops working for good and they&apos;re signed out. Past work keeps their name. To take them off the staff list too, remove them from their staff page.</p>
+                  <button className="btn small danger" formAction={removeLogin.bind(null, p.id)}>Remove {p.full_name || p.email}&apos;s login</button>
+                </details>
               </div>
             )}
           </form>))}</div>

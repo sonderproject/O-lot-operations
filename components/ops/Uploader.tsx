@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { finishUpload, startUpload } from "@/lib/ops/files-actions";
 
 /** Pick a file (PDF, Word or photo, up to 10 MB); it goes straight to private storage. */
-export default function Uploader({ kind, pid = null, label = "Upload a file" }: { kind: "template" | "client"; pid?: string | null; label?: string }) {
+export default function Uploader({ kind, pid = null, label = "Upload a file", replaceId = null }: { kind: "template" | "client"; pid?: string | null; label?: string; replaceId?: string | null }) {
   const input = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -21,8 +21,8 @@ export default function Uploader({ kind, pid = null, label = "Upload a file" }: 
       body.append("", file);
       const res = await fetch(s.url, { method: "PUT", body, headers: { "x-upsert": "false", apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "" } });
       if (!res.ok) { setMsg("Upload failed. Check your signal and try again."); return; }
-      const f = await finishUpload(kind, pid, s.path, file.name, file.size, file.type);
-      setMsg(f.ok ? "Uploaded." : f.msg ?? "Upload failed.");
+      const f = await finishUpload(kind, pid, s.path, file.name, file.size, file.type, replaceId);
+      setMsg(f.ok ? (replaceId ? "Replaced." : "Uploaded.") : f.msg ?? "Upload failed.");
       if (f.ok) router.refresh();
     } catch {
       setMsg("Upload failed. Check your signal and try again.");

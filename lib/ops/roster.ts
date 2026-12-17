@@ -1,5 +1,5 @@
 // Who works a shift: the weekly pattern, minus time off and call-outs, plus anyone covering.
-export type Staff = { id: string; full_name: string; active: boolean; position?: string; home_shift?: number | null; profile_id?: string | null };
+export type Staff = { id: string; full_name: string; active: boolean; position?: string; home_shift?: number | null; profile_id?: string | null; removed_at?: string | null };
 export type Pattern = { staff_id: string; weekday: number; shift: number };
 export type CoverageEvent = {
   id: string; day: string; shift: number; staff_id: string; kind: string;
