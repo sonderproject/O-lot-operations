@@ -45,6 +45,9 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - Wellness rounds: morning 10–11 am, evening 6:30 pm. One tap per person: Here / Not here / Locked. Optional note is tent condition only, no health or ADL details.
 - Missed checks: 2 in a row = flagged (replaces Site 2 whiteboard); 3+ = alert to Lead/Admin to follow up; Locked doesn't count either way; resets when present.
 - Intake, edits and tent moves: all staff (owner, 2026-12-16). Exits/removals, tent offline/open, marking alerts followed up: Lead and Admin only.
+- Tent flags (owner, 2026-12-17): "Needs clean-out" and "Needs replacement". Everyone sets a flag; only Lead/Admin clears it (`public.set_tent_flag`). Clearing the last flag on an empty tent puts it back to Ready. A flagged or offline tent can't take an intake or a move (database trigger). The roster's 10 "Cleanout" tents came in flagged.
+- One tent logic for everything (`lib/ops/tent-state.ts`): Occupied / Ready for intake / Needs work / Offline. Today (everyone) and Tents show "X of Y tents available" plus occupied, clean-out, replacing, offline per site; "New intake" (Today and Tents) lists only Ready tents. The printed wellness roster doesn't show flags (owner's choice).
+- Site map drawn like the roster's Excel Map tab: same layout, "Safe Sleep II / V" title with the date, "1 P / 1 A" per tent, Excel colors (occupied white, ready green, offline yellow) plus orange for clean-out/replacement, dots for 2 / 3+ missed checks.
 - Clickable site map (owner, 2026-12-16): built from the roster's Map sheet layout; tap a tent to see who's in it.
 - Uploads (owner, 2026-12-16): blank form templates on Forms, plus signed/filled forms attached to a client; private storage, signed-in only.
 - Forms (`/ops/forms`): printable daily wellness roster per site. Declutter and TOS/exit notices: waiting on the owner's templates.

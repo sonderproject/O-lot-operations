@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { addDays, currentShift, isoWeekday, mondayOf, nextShift, prevShift, shelterNow, timeLabel } from "../lib/ops/time.ts";
 import { rosterFor, shiftStatus, type CoverageEvent, type Pattern, type Staff } from "../lib/ops/roster.ts";
 import { sessionVerdict } from "../lib/ops/session.ts";
+import { isReady, tentCounts, tentState } from "../lib/ops/tent-state.ts";
 
 test("shelter clock uses Pacific time", () => {
   // 2026-12-16 06:00 UTC is 22:00 on Dec 15 in Los Angeles.
@@ -171,4 +172,22 @@ test("assignee label lists every person on a task", () => {
   assert.equal(assigneeLabel({ assign_kind: "person", staff_ids: ["a", "b"], shift: 1 }, names, { 1: "1st shift" }), "Gio, Jordan");
   assert.equal(assigneeLabel({ assign_kind: "shift", staff_ids: [], shift: 1 }, names, { 1: "1st shift" }), "1st shift");
   assert.equal(assigneeLabel({ assign_kind: "everyone", staff_ids: [], shift: null }, names, {}), "Everyone");
+});
+
+test("tent state: people win, then flags, then offline, else ready", () => {
+  assert.equal(tentState({ status: "open", needs_cleanout: true }, 1), "occupied");
+  assert.equal(tentState({ status: "offline", needs_cleanout: true }, 0), "flagged");
+  assert.equal(tentState({ status: "open", needs_replacement: true }, 0), "flagged");
+  assert.equal(tentState({ status: "offline" }, 0), "offline");
+  assert.equal(isReady({ status: "open" }, 0), true);
+  assert.equal(isReady({ status: "open", needs_cleanout: true }, 0), false);
+});
+
+test("tent counts add up per site", () => {
+  const tents = [
+    { status: "open" as const }, { status: "open" as const }, { status: "open" as const, needs_replacement: true },
+    { status: "offline" as const, needs_cleanout: true }, { status: "offline" as const },
+  ];
+  const people = [1, 0, 2, 0, 0];
+  assert.deepEqual(tentCounts(tents, (i) => people[i]), { total: 5, ready: 1, occupied: 2, offline: 2, cleanout: 1, replacement: 1, people: 3 });
 });

@@ -3,12 +3,12 @@ import { addDays } from "@/lib/ops/time";
 import { byTent, streaksFor, type Check } from "@/lib/ops/wellness";
 import { fetchAll } from "@/lib/ops/fetch-all";
 
-export type Tent = { id: string; site_code: string; code: string; status: "open" | "offline"; note: string; animals?: number };
+export type Tent = { id: string; site_code: string; code: string; status: "open" | "offline"; note: string; animals?: number; needs_cleanout?: boolean; needs_replacement?: boolean };
 export type Participant = { id: string; full_name: string; uid: string; tent_id: string | null; reviewed_at: string | null };
 
 /** Tents, the people in them and their missed-check streaks (from the last 3 weeks of checks). */
 export async function loadTents(sb: SupabaseClient, today: string, site?: string) {
-  let tq = sb.from("tents").select("id,site_code,code,status,note,animals");
+  let tq = sb.from("tents").select("id,site_code,code,status,note,animals,needs_cleanout,needs_replacement");
   if (site) tq = tq.eq("site_code", site);
   const [{ data: t }, { data: p }, { data: c }] = await Promise.all([
     tq,

@@ -22,10 +22,11 @@ async function intake(tentId: string, fd: FormData) {
   const full_name = text(fd, "full_name", 120), uid = text(fd, "uid", 40);
   if (!full_name) back(tentId, "err=name");
   const sb = await supabase();
-  const { data: t } = await sb.from("tents").select("status").eq("id", tentId).maybeSingle();
+  const { data: t } = await sb.from("tents").select("status,needs_cleanout,needs_replacement").eq("id", tentId).maybeSingle();
   if (t?.status !== "open") back(tentId, "err=offline");
+  if (t.needs_cleanout || t.needs_replacement) back(tentId, "err=notready");
   const { error } = await sb.from("participants").insert({ full_name, uid, tent_id: tentId, created_by: me.id });
-  back(tentId, error ? (error.code === "23505" ? "err=uid" : "err=save") : "ok=in");
+  back(tentId, error ? (error.code === "23505" ? "err=uid" : error.hint === "tent_not_ready" ? "err=notready" : "err=save") : "ok=in");
 }
 
 async function editPerson(tentId: string, pid: string, fd: FormData) {
@@ -42,8 +43,8 @@ async function move(tentId: string, pid: string, fd: FormData) {
   await requireUser();
   const to = text(fd, "to", 40);
   const sb = await supabase();
-  const { data: t } = await sb.from("tents").select("id,status").eq("id", to).maybeSingle();
-  if (!t || t.status !== "open") back(tentId, "err=move");
+  const { data: t } = await sb.from("tents").select("id,status,needs_cleanout,needs_replacement").eq("id", to).maybeSingle();
+  if (!t || t.status !== "open" || t.needs_cleanout || t.needs_replacement) back(tentId, "err=move");
   const { error } = await sb.from("participants").update({ tent_id: to }).eq("id", pid).eq("active", true);
   if (error) back(tentId, "err=save");
   revalidatePath("/ops", "layout"); redirect(`/ops/tents/${to}?ok=moved`);
@@ -78,6 +79,14 @@ async function reviewed(tentId: string, pid: string) {
   back(tentId, "ok=reviewed");
 }
 
+async function setFlag(tentId: string, flag: "cleanout" | "replacement", on: boolean) {
+  "use server";
+  const me = await requireUser();
+  if (!on && !canHandoff(me)) back(tentId, "err=flaglead");
+  const { error } = await (await supabase()).rpc("set_tent_flag", { p_tent: tentId, p_flag: flag, p_on: on });
+  back(tentId, error ? "err=save" : on ? "ok=flagged" : "ok=cleared");
+}
+
 async function saveTent(tentId: string, fd: FormData) {
   "use server";
   await requireLead();
@@ -93,7 +102,9 @@ async function saveTent(tentId: string, fd: FormData) {
 
 const MSG: Record<string, string> = {
   "err=name": "Enter the person's full name.", "err=uid": "That UID is already on someone in a tent.", "err=save": "Couldn't save. Try again.",
-  "err=offline": "This tent is offline. Open it first.", "err=move": "Pick an open tent to move to.", "err=occupied": "Move or exit the people in this tent first.",
+  "err=offline": "This tent is offline. Open it first.", "err=move": "Pick a tent that's open and not flagged for clean-out or replacement.",
+  "err=notready": "This tent needs a clean-out or replacement first. A Lead or Admin marks it done.", "err=flaglead": "A Lead or Admin marks clean-outs and replacements done.",
+  "ok=flagged": "Flagged. It shows on Today, Tents and the map.", "ok=cleared": "Marked done.", "err=occupied": "Move or exit the people in this tent first.",
   "ok=in": "Moved in.", "ok=saved": "Saved.", "ok=moved": "Moved to this tent.", "ok=exited": "Exited. They're off the roster.",
   "ok=reviewed": "Marked as reviewed. The alert clears until they miss again.", "ok=tent": "Tent saved.", "ok=animals": "Animal count saved.",
 };
@@ -105,12 +116,13 @@ export default async function TentPage({ params, searchParams }: { params: Promi
   const sp = await searchParams;
   const msg = sp.err ? MSG[`err=${sp.err}`] : sp.ok ? MSG[`ok=${sp.ok}`] : null;
   const sb = await supabase();
-  const { data: tent } = await sb.from("tents").select("id,site_code,code,status,note,animals").eq("id", id).maybeSingle();
+  const { data: tent } = await sb.from("tents").select("id,site_code,code,status,note,animals,needs_cleanout,needs_replacement").eq("id", id).maybeSingle();
   if (!tent) notFound();
   const { tents, inTent, checks, streak } = await loadTents(sb, shelterNow().day, tent.site_code);
   const { data: site } = await sb.from("sites").select("name").eq("code", tent.site_code).maybeSingle();
   const ps = inTent.get(tent.id) ?? [];
-  const targets = tents.filter((t) => t.status === "open" && t.id !== tent.id)
+  const flagged = tent.needs_cleanout || tent.needs_replacement;
+  const targets = tents.filter((t) => t.status === "open" && !t.needs_cleanout && !t.needs_replacement && t.id !== tent.id)
     .sort((a, b) => (inTent.get(a.id)?.length ?? 0) - (inTent.get(b.id)?.length ?? 0) || byTent(a.code, b.code));
   const pids = ps.map((p) => p.id);
   const [{ data: recs }, { data: files }] = pids.length ? await Promise.all([
@@ -126,7 +138,9 @@ export default async function TentPage({ params, searchParams }: { params: Promi
     <>
       <div>
         <Link className="eyebrow" href={`/ops/tents?site=${tent.site_code}`}>‹ {site?.name ?? tent.site_code} tents</Link>
-        <h1 className="page-title">Tent {tent.code} {tent.status === "offline" && <span className="tag">Offline</span>}</h1>
+        <h1 className="page-title">Tent {tent.code} {tent.status === "offline" && <span className="tag">Offline</span>}
+          {tent.needs_cleanout && <span className="tag warn" style={{ marginLeft: 6 }}>Needs clean-out</span>}
+          {tent.needs_replacement && <span className="tag warn" style={{ marginLeft: 6 }}>Needs replacement</span>}</h1>
       </div>
       {msg && <div className={sp.err ? "err" : "flag"}>{msg}</div>}
 
@@ -196,7 +210,8 @@ export default async function TentPage({ params, searchParams }: { params: Promi
         );
       })}
 
-      {tent.status === "open" && ps.length === 0 && <section className="card stack">
+      {tent.status === "open" && ps.length === 0 && flagged && <p className="muted">This tent takes a move-in once its clean-out or replacement is marked done.</p>}
+      {tent.status === "open" && ps.length === 0 && !flagged && <section className="card stack">
         <h2 className="section-title">Move someone in</h2>
         <form action={intake.bind(null, tent.id)} className="stack">
           <input className="input" name="full_name" maxLength={120} required placeholder="Full name" aria-label="Full name" autoComplete="off" />
@@ -205,6 +220,18 @@ export default async function TentPage({ params, searchParams }: { params: Promi
         </form>
         <p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>Name, tent and UID here. Other details go in Records.</p>
       </section>}
+
+      <section className="card stack">
+        <h2 className="section-title">Tent condition</h2>
+        {([["cleanout", "clean-out", !!tent.needs_cleanout], ["replacement", "replacement", !!tent.needs_replacement]] as const).map(([k, label, on]) => (
+          <div key={k} className="row">
+            <span className="grow">{on ? <span className="tag warn">Needs {label}</span> : <span className="muted">No {label} needed</span>}</span>
+            {!on && <form action={setFlag.bind(null, tent.id, k, true)}><button className="btn small">Needs {label}</button></form>}
+            {on && lead && <form action={setFlag.bind(null, tent.id, k, false)}><button className="btn small primary">{k === "cleanout" ? "Clean-out done" : "Replaced"}</button></form>}
+          </div>
+        ))}
+        {flagged && !lead && <span className="muted" style={{ fontSize: ".85rem" }}>A Lead or Admin marks it done.</span>}
+      </section>
 
       <section className="card stack">
         <h2 className="section-title">Animals in this tent</h2>

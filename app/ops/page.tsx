@@ -1,4 +1,6 @@
 import { Fragment } from "react";
+import TentSummary from "@/components/ops/TentSummary";
+import { tentCounts } from "@/lib/ops/tent-state";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { canHandoff, requireLead, requireUser } from "@/lib/auth";
@@ -97,6 +99,15 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         ))}</ul>}
         <div className="row"><Link className="btn small" href="/ops/tasks">Open task board</Link>
           <span className="muted" style={{ fontSize: ".85rem" }}>{todayTasks.filter((t) => doneIds.has(t.id)).length} of {todayTasks.length} done for everyone</span></div>
+      </section>
+
+      <section className="card stack">
+        <div className="row"><h2 className="section-title grow">Tents</h2><Link className="btn primary small" href="/ops/tents/intake">New intake</Link></div>
+        {sites.filter((s) => s.active).map((s) => {
+          const ts = tentData.tents.filter((t) => t.site_code === s.code);
+          if (!ts.length) return null;
+          return <TentSummary key={s.code} site={s.code} name={s.name} c={tentCounts(ts, (i) => tentData.inTent.get(ts[i].id)?.length ?? 0)} />;
+        })}
       </section>
 
       <section className="card">

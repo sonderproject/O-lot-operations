@@ -5,6 +5,8 @@ import { loadTents } from "@/lib/ops/tents";
 import { shelterNow } from "@/lib/ops/time";
 import { tentRow } from "@/lib/ops/wellness";
 import ExportLinks from "@/components/ops/ExportLinks";
+import TentSummary from "@/components/ops/TentSummary";
+import { tentCounts, tentState } from "@/lib/ops/tent-state";
 
 // Links carry tent ids only, never names (client info stays out of URLs).
 export default async function Tents({ searchParams }: { searchParams: Promise<{ site?: string; row?: string; show?: string }> }) {
@@ -15,13 +17,19 @@ export default async function Tents({ searchParams }: { searchParams: Promise<{ 
   const sites = siteRows ?? [];
   const site = sites.find((s) => s.code === sp.site)?.code ?? sites.find((s) => s.active)?.code ?? "S2";
   const { tents, inTent, streak } = await loadTents(sb, shelterNow().day, site);
-  const open = tents.filter((t) => t.status === "open");
-  const occupied = open.filter((t) => inTent.get(t.id)?.length).length;
-  const people = open.reduce((n, t) => n + (inTent.get(t.id)?.length ?? 0), 0);
+  const n = (id: string) => inTent.get(id)?.length ?? 0;
+  const counts = tentCounts(tents, (i) => n(tents[i].id));
   const rows = [...new Set(tents.map((t) => tentRow(t.code)))];
-  const show = sp.show === "vacant" || sp.show === "offline" ? sp.show : "all";
-  const list = tents.filter((t) => (!sp.row || tentRow(t.code) === sp.row)
-    && (show === "all" || (show === "offline" ? t.status === "offline" : t.status === "open" && !inTent.get(t.id)?.length)));
+  const SHOWS = ["all", "vacant", "cleanout", "replacement", "offline"] as const;
+  type Show = (typeof SHOWS)[number];
+  const show: Show = SHOWS.includes(sp.show as Show) ? (sp.show as Show) : "all";
+  const fits = (t: (typeof tents)[number]) => {
+    const s = tentState(t, n(t.id));
+    return show === "all" || (show === "vacant" ? s === "ready" : show === "cleanout" ? !!t.needs_cleanout
+      : show === "replacement" ? !!t.needs_replacement : t.status === "offline" && s !== "occupied");
+  };
+  const list = tents.filter((t) => (!sp.row || tentRow(t.code) === sp.row) && fits(t));
+  const LABEL: Record<Show, string> = { all: "All", vacant: "Ready", cleanout: "Clean-out", replacement: "Replacement", offline: "Offline" };
   const href = (o: { site?: string; row?: string; show?: string }) => {
     const q = new URLSearchParams({ site: o.site ?? site });
     const r = o.row ?? sp.row; if (r) q.set("row", r);
@@ -36,14 +44,10 @@ export default async function Tents({ searchParams }: { searchParams: Promise<{ 
         <div className="row" role="group" aria-label="Site">
           {sites.map((s) => <Link key={s.code} className={`btn small${s.code === site ? " primary" : ""}`} href={`/ops/tents?site=${s.code}`}>{s.name}</Link>)}
         </div>
-        <div className="stats">
-          <div><b>{people}</b><span>people</span></div>
-          <div><b>{occupied}</b><span>occupied</span></div>
-          <div><b>{open.length - occupied}</b><span>vacant</span></div>
-          <div><b>{tents.length - open.length}</b><span>offline</span></div>
-        </div>
+        <TentSummary site={site} c={counts} />
+        <Link className="btn primary" href={`/ops/tents/intake?site=${site}`}>New intake</Link>
         <div className="row" role="group" aria-label="Show">
-          {(["all", "vacant", "offline"] as const).map((s) => <Link key={s} className={`btn small${show === s ? " primary" : ""}`} href={href({ show: s })}>{s === "all" ? "All" : s === "vacant" ? "Vacant" : "Offline"}</Link>)}
+          {SHOWS.map((s) => <Link key={s} className={`btn small${show === s ? " primary" : ""}`} href={href({ show: s })}>{LABEL[s]}</Link>)}
         </div>
         {rows.length > 1 && <div className="row" style={{ gap: 4 }} role="group" aria-label="Row">
           <Link className={`btn small${!sp.row ? " primary" : ""}`} href={href({ row: "" })}>All rows</Link>
@@ -65,8 +69,10 @@ export default async function Tents({ searchParams }: { searchParams: Promise<{ 
             <Link key={t.id} href={`/ops/tents/${t.id}`} className="li row tentli">
               <span className="tentcode">{t.code}</span>
               <span className="grow">
-                {t.status === "offline" ? <span className="tag">Offline</span>
-                  : ps.length === 0 ? <span className="tag ok">Vacant</span>
+                {t.needs_cleanout && <span className="tag warn" style={{ marginRight: 4 }}>Needs clean-out</span>}
+                {t.needs_replacement && <span className="tag warn" style={{ marginRight: 4 }}>Needs replacement</span>}
+                {ps.length === 0 ? (t.status === "offline" ? <span className="tag">Offline</span>
+                  : t.needs_cleanout || t.needs_replacement ? null : <span className="tag ok">Ready for intake</span>)
                   : ps.map((p) => {
                     const s = streak(p.id).streak;
                     return <span key={p.id} style={{ display: "block" }}>{p.full_name}<span className="muted" style={{ fontSize: ".8rem" }}>{p.uid ? ` · ${p.uid}` : " · no UID"}</span>
