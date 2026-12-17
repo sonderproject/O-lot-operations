@@ -191,3 +191,29 @@ test("tent counts add up per site", () => {
   const people = [1, 0, 2, 0, 0];
   assert.deepEqual(tentCounts(tents, (i) => people[i]), { total: 5, ready: 1, occupied: 2, offline: 2, cleanout: 1, replacement: 1, people: 3 });
 });
+
+import { sheetLayout, toSheetRow, fromSheetRow } from "../lib/ops/excel-map.ts";
+
+test("Excel sync: a tracker row goes to the sheet and comes back the same", () => {
+  const r = { id: "11111111-2222-3333-4444-555555555555", kind: "appointment" as const, participant_id: null, client_name: "Pat Doe", uid: "AB12CD34E", tent: "C4", day: "2026-12-16",
+    status: "", fields: { group: "DMV", referred_by: "Gio", referred_on: "2026-12-09", time: "14:30" }, note: "Bring ID", updated_at: "2026-12-17T10:00:00Z" };
+  const { headers } = sheetLayout("appointment");
+  const row = toSheetRow("appointment", r);
+  assert.equal(headers.length, row.length);
+  assert.equal(row[headers.indexOf("App ID")], r.id);
+  const back = fromSheetRow("appointment", headers, row);
+  assert.equal(back.app_id, r.id);
+  assert.equal(back.day, "2026-12-16");
+  assert.equal(back.modified_at, "2026-12-17T10:00:00Z");
+  for (const [k, v] of Object.entries(r.fields)) if (back.fields[k] !== undefined) assert.equal(back.fields[k], v);
+  assert.equal(back.fields.group, "DMV");
+  assert.equal(back.note, "Bring ID");
+});
+
+test("Excel sync: a new sheet row (no App ID), columns in any order", () => {
+  const back = fromSheetRow("service", ["Notes", "Client", "Date", "Tent"], ["Gave socks", "Sam Roe", "12/3/2026", "b2"]);
+  assert.equal(back.app_id, null);
+  assert.equal(back.day, "2026-12-03");
+  assert.equal(back.tent, "B2");
+  assert.equal(back.client_name, "Sam Roe");
+});

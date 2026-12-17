@@ -23,11 +23,14 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 ## Excel sync (owner, 2026-12-17: two-way, "build the back end now, connect it later")
 - Goal: editing the app or the org's Excel sheets updates the other automatically. Backend built now; the live Microsoft connection (Graph, likely needs IT approval) comes later. Where the files live is not known yet.
 - Until connected: "Download as Excel" in the same layout as the current sheets stays the fallback.
+- Built 2026-12-17 (`db/migrations/20261217_excel_sync.sql`, `lib/ops/excel-map.ts`, `app/api/sync/excel/route.ts`): every change to records, participants, tents and supplies is queued in `sync_outbox`; `sync_take_outbox()` hands batches to the future connector. Excel → app covers the tracker sheets (one per Records kind, same columns as the export plus "App ID" and "Last changed") through `excel_apply()` (server key only). A row edited on both sides since the last sync is not overwritten: it goes to `sync_conflicts`, and Admin settles it on Activity ("Keep app version"). Edits from Excel are not queued back (no echo). The endpoint stays off until `EXCEL_SYNC_SECRET` (32+ characters) and the server key are set in Vercel; calls are signed (HMAC, 5-minute window).
+- Not covered yet: roster/tent and supply edits made in Excel coming back into the app (app → Excel is queued for them).
+- Tracker entries keep the name and tent from when they were written (like the sheets).
 
 ## Speed, navigation, input (owner, 2026-12-17)
 - Optimize: faster loading, very user friendly, organized navigation, dropdowns wherever answers repeat, modeled on Surfdesk.
 - Phone bottom tabs by role: shelter staff (operations) Today, Tasks, Map, Tents; case managers Today, Tasks, Wellness, Map; Admin Today, Tents, Map, Records. Everything else in a Menu sheet. Leads use the operations tabs (assumption, not confirmed).
-- Dropdown choice lists: Admin only adds or changes them.
+- Dropdown choice lists: Admin only adds or changes them (Team → Dropdown choices; `public.choices`, first filled from answers already in the sheets). Every dropdown also has "Other" to type a new answer. Staff fields (Assigned to, Staff referring, Case manager) pick from the staff list. New tracker entries start on today's date with the person adding it as the staff member; the client is found by typing a name, tent or UID.
 - "Tents" page and tab renamed **Roster** (owner, 2026-12-17; single tents are still "Tent A1").
 - Every list has a search box (owner, 2026-12-17: "everything needs a search function"); it filters on the phone (`components/ops/FilterList.tsx`). The Menu has a jump-to search for tents, clients and pages. Coverage (a calendar) has none.
 

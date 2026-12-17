@@ -1,3 +1,5 @@
+import { revalidatePath } from "next/cache";
+import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import FilterList from "@/components/ops/FilterList";
 import { supabase } from "@/lib/supabase/server";
@@ -10,14 +12,26 @@ const ACTION: Record<string, string> = { insert: "added", update: "changed", del
 
 type Row = { id: number; at: string; actor: string | null; tbl: string; action: string; old_row: Record<string, unknown> | null; new_row: Record<string, unknown> | null };
 
+/** Admin settles a both-sides edit: the app's version stays and goes to Excel on the next sync. */
+async function settleConflict(id: string) {
+  "use server";
+  const me = await requireAdmin();
+  const sb = await supabase();
+  const { data: c } = await sb.from("sync_conflicts").update({ resolved_at: new Date().toISOString(), resolved_by: me.id }).eq("id", id).select("row_id").maybeSingle();
+  if (c?.row_id) await sb.from("records").update({ updated_at: new Date().toISOString() }).eq("id", c.row_id);
+  revalidatePath("/ops/activity");
+}
+
 export default async function Activity({ searchParams }: { searchParams: Promise<{ all?: string }> }) {
   await requireAdmin();
   const { all } = await searchParams;
   const sb = await supabase();
   let q = sb.from("audit_log").select("id,at,actor,tbl,action,old_row,new_row").order("at", { ascending: false }).limit(150);
   if (!all) q = q.not("actor", "is", null); // hide the one-time sheet import
-  const [{ data }, { data: people }, { data: staff }, { data: access }] = await Promise.all([q, sb.from("profiles").select("id,full_name,email"), sb.from("staff").select("id,full_name"),
-    sb.from("access_log").select("id,at,actor,action,what,rows").order("at", { ascending: false }).limit(60)]);
+  const [{ data }, { data: people }, { data: staff }, { data: access }, { count: waiting }, { data: conflicts }] = await Promise.all([q, sb.from("profiles").select("id,full_name,email"), sb.from("staff").select("id,full_name"),
+    sb.from("access_log").select("id,at,actor,action,what,rows").order("at", { ascending: false }).limit(60),
+    sb.from("sync_outbox").select("id", { count: "exact", head: true }).is("sent_at", null),
+    sb.from("sync_conflicts").select("id,at,sheet,row_id").is("resolved_at", null).order("at", { ascending: false }).limit(50)]);
   const who = new Map((people ?? []).map((p) => [p.id, p.full_name || p.email]));
   const staffName = new Map((staff ?? []).map((s) => [s.id, s.full_name]));
   const detail = (r: Row) => {
@@ -29,6 +43,16 @@ export default async function Activity({ searchParams }: { searchParams: Promise
     <>
       <div><div className="eyebrow">Admin</div><h1 className="page-title">Activity</h1></div>
       <p className="muted">Every change, who made it and when. {all ? <a href="/ops/activity">Hide the sheet import</a> : <a href="/ops/activity?all=1">Show the sheet import too</a>}</p>
+      <section className="card stack" style={{ gap: 8 }}>
+        <div className="row"><b className="grow">Excel sync</b><span className="tag">Not connected yet</span></div>
+        <p className="muted" style={{ margin: 0 }}>{waiting ?? 0} change{waiting === 1 ? "" : "s"} waiting to go to the Excel sheets once the Microsoft connection is set up. Edits made on both sides show here to settle.</p>
+        {(conflicts ?? []).map((c) => (
+          <form key={c.id} action={settleConflict.bind(null, c.id)} className="row">
+            <span className="grow">Edited in the app and in Excel: <Link href={`/ops/records/${c.row_id}`}>{c.sheet} entry</Link> <span className="muted">· {new Date(c.at).toLocaleString("en-US", { timeZone: "America/Los_Angeles" })}</span></span>
+            <button className="btn small">Keep app version</button>
+          </form>
+        ))}
+      </section>
       <details className="card">
         <summary>Exports, Clarity note copies and file downloads ({(access ?? []).length})</summary>
         <div className="list" style={{ marginTop: 6 }}>
