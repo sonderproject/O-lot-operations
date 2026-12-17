@@ -47,7 +47,7 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - Intake, edits and tent moves: all staff (owner, 2026-12-16). Exits/removals, tent offline/open, marking alerts followed up: Lead and Admin only.
 - Tent flags (owner, 2026-12-17): "Needs clean-out" and "Needs replacement". Everyone sets a flag; only Lead/Admin clears it (`public.set_tent_flag`). Clearing the last flag on an empty tent puts it back to Ready. A flagged or offline tent can't take an intake or a move (database trigger). The roster's 10 "Cleanout" tents came in flagged.
 - One tent logic for everything (`lib/ops/tent-state.ts`): Occupied / Ready for intake / Needs work / Offline. Today (everyone) and Tents show "X of Y tents available" plus occupied, clean-out, replacing, offline per site; "New intake" (Today and Tents) lists only Ready tents. The printed wellness roster doesn't show flags (owner's choice).
-- Site map drawn like the roster's Excel Map tab: same layout, "Safe Sleep II / V" title with the date, "1 P / 1 A" per tent, Excel colors (occupied white, ready green, offline yellow) plus orange for clean-out/replacement, dots for 2 / 3+ missed checks.
+- Site map is a copy of the roster's Excel Map tab (owner, 2026-12-17: "very similar"): same positions, tent numbers above each tent (Site 2 1–178, Site V 180–226), "Safe Sleep II / V" + date box, "1 P / 1 A", R R = ready (green), X X = not operational (yellow), landmarks (toilets & handwash, storage, office, fire points…) from `lib/ops/map-sheet.ts`, plus orange CO / RP for clean-out / replacement and dots for 2 / 3+ missed checks. Fit / zoom buttons for phones.
 - Clickable site map (owner, 2026-12-16): built from the roster's Map sheet layout; tap a tent to see who's in it.
 - Uploads (owner, 2026-12-16): blank form templates on Forms, plus signed/filled forms attached to a client; private storage, signed-in only.
 - Forms (`/ops/forms`): printable daily wellness roster per site. Declutter and TOS/exit notices: waiting on the owner's templates.
@@ -69,6 +69,7 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - Assign to a person, a shift, or everyone. Daily/weekly repeating tasks allowed.
 - Model on Surfdesk's tasks (read-only reference).
 - Staff check off person tasks assigned to them and tasks for a shift they are working (today only). "Everyone" tasks are checked off by Lead/Admin. Each person sees "My tasks" on the board and on Today; checking off there shows on the board with who and when.
+- Task check box shows the tick the moment it's tapped and ignores repeat taps until saved (2026-12-17 fix: on slow phones a second tap was undoing the first).
 - Tasks have an optional time; the board sorts each shift by time (3rd shift wraps past midnight), untimed tasks last.
 - Loaded from the org's reset docs (2026-12-16): Lead/Shelter Coordinator reset → daily and weekly tasks per shift. Case Management reset → the shared CM daily schedule (5 tasks).
 - One task, several people (owner, 2026-12-16): don't duplicate a task per person; a person task lists every assignee by name (`tasks.staff_ids`). The 5 CM tasks are one each, assigned to Gio, Jordan and Julie, every day. Any listed person can check it off. CMs' specialty duties are NOT in the system (owner: they already know them). Leads/Admins edit or remove any of these on the board.

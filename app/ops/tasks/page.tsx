@@ -8,6 +8,7 @@ import { loadBase, loadEvents } from "@/lib/ops/data";
 import { rosterFor } from "@/lib/ops/roster";
 import { SHIFT_LABEL, addDays, dayLabel, isDay, isoWeekday, shelterNow, timeLabel } from "@/lib/ops/time";
 import ScrollTo from "@/components/ops/ScrollTo";
+import TickForm from "@/components/ops/TickForm";
 import { REPEAT_LABEL, WEEKDAY_SHORT, assigneeLabel, byShift, isMine, occursOn, type Task } from "@/lib/ops/tasks";
 
 // Owner's rules (2026-12-16): one shared board everyone sees. Lead/Admin add, assign, change and remove.
@@ -82,7 +83,10 @@ async function toggleDone(id: string, day: string, fd: FormData) {
   const to = safeBack(fd.get("back"));
   const row = `${fd.get("row") === "m" ? "m" : "t"}-${id}`;
   const sb = await supabase();
+  const want = fd.get("want"); // "on" / "off": what the tap asked for, so a repeat tap never undoes it
   const { data: done } = await sb.from("task_done").select("done_by").eq("task_id", id).eq("day", day).maybeSingle();
+  if (done && want === "on") back(to, row);
+  if (!done && want === "off") back(to, row);
   if (done) {
     if (!canHandoff(me) && done.done_by !== me.id) back(to, row, "err=notyours");
     await sb.from("task_done").delete().eq("task_id", id).eq("day", day);
@@ -193,6 +197,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
   const doneCount = tasks.filter((t) => done.has(t.id)).length;
   const groups = [1, 2, 3, null].map((s) => ({ s, list: tasks.filter((t) => (t.shift ?? null) === s) })).filter((g) => g.list.length);
   const here = `/ops/tasks?day=${day}`;
+  const stamp = Date.now();
 
   const Row = ({ t, mineList }: { t: Task; mineList?: boolean }) => {
     const d = done.get(t.id);
@@ -201,11 +206,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
       <div id={`${mineList ? "m" : "t"}-${t.id}`} className={`li task${d ? " done" : ""}`} style={{ scrollMarginTop: 70 }}>
         <div className="row" style={{ alignItems: "flex-start" }}>
           {canCheck(t) ? (
-            <form action={toggleDone.bind(null, t.id, day)}>
-              <input type="hidden" name="back" value={here} />
-              <input type="hidden" name="row" value={mineList ? "m" : "t"} />
-              <button className={`tick${d ? " on" : ""}`} aria-label={d ? `Mark "${t.title}" not done` : `Mark "${t.title}" done`}>{d ? "✓" : ""}</button>
-            </form>
+            <TickForm action={toggleDone.bind(null, t.id, day)} done={!!d} title={t.title} back={here} row={mineList ? "m" : "t"} stamp={stamp} />
           ) : <span className={`tick ro${d ? " on" : ""}`} aria-hidden="true">{d ? "✓" : ""}</span>}
           <div className="grow">
             <b className="ttl">{t.at && <span className="muted" style={{ fontWeight: 600 }}>{timeLabel(t.at)} · </span>}{t.title}</b>

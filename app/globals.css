@@ -100,20 +100,28 @@ h3{font-family:"Outfit Variable",system-ui,sans-serif;font-weight:500;font-size:
 .rec{color:var(--fg)}.rec:hover{text-decoration:none;background:var(--hover)}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:.95rem}.kv dt{color:var(--muted)}.kv dd{margin:0}
 /* Site map: drawn like the roster's Excel Map tab, always on a white sheet so Excel's colors read the same in dark mode. */
-.sheet-head{display:flex;align-items:center;gap:8px}.sheet-head b{display:block;font-size:1.15rem}.sheet-head span{color:var(--muted);font-size:.85rem}
+.maphead{display:flex;align-items:center;gap:8px}.maphead b{display:block;font-size:1.15rem}
 .mlegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.82rem;align-items:center}.mlegend span{display:inline-flex;align-items:center;gap:5px}
 .sw{display:inline-block;width:16px;height:14px;border:1px solid #9a9a9a}
-.mapwrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px;max-height:72vh}
-.map{display:grid;gap:2px;width:max-content;color:#141412}
-.mcell{position:relative;border:1px solid #8c8c8c;border-radius:2px;background:#fff;color:#141412;font:inherit;cursor:pointer;padding:1px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;gap:1px}
-.mcell b{font-weight:700}.mcell span{font-size:.86em;font-weight:500}.mcell .mk{font-weight:700;letter-spacing:.02em}
-.mcell.sel{outline:3px solid #1c77b5;outline-offset:1px;z-index:1}
-.m-occupied{background:#fff}.m-ready{background:#00b050;border-color:#00843c;color:#fff}.m-offline{background:#ffff00;border-color:#b5b500}
-.m-flagged{background:#ffc000;border-color:#c99700}.m-none{background:#eee;color:#888;border-style:dashed}
-.mcell.m-ready{color:#fff}
+.mapwrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;background:#fff;padding:6px;max-height:78vh}
+.xsheet{position:relative;color:#000;font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif;line-height:1.15}
+.xsheet>div>*,.xsheet>*{position:absolute;box-sizing:border-box}
+.xtitle{border:2px solid #000;display:flex;flex-direction:column;background:#fff}.xtitle b{position:static;flex:1;display:flex;align-items:center;justify-content:center}.xtitle b+b{border-top:2px solid #000}
+.xland{border:1px solid #3a3a3a;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;padding:2px;overflow:hidden}
+.xfire svg{position:absolute;inset:0;width:100%;height:100%}.xfire span{position:absolute;left:0;right:0;bottom:12%;text-align:center;font-weight:700;color:#c00000}
+.xno{border:1px solid #000;background:#fff;display:flex;align-items:center;justify-content:center}
+.xblank{border:1px solid #000;background:#fff}
+.xcell{border:1px solid #000;border-radius:0;background:#fff;color:#000;font:inherit;font-weight:700;cursor:pointer;padding:1px 2px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:0;text-align:left;overflow:hidden}
+.xcell b,.xcell span{white-space:nowrap}.xcell b{font-weight:700}.xcell span{min-height:1.15em;padding-left:2px}.xno{white-space:nowrap;overflow:hidden}
+.xcell.m-ready,.xcell.m-offline,.xcell.m-flagged{align-items:center}.xcell.m-ready b,.xcell.m-offline b,.xcell.m-flagged b{align-self:flex-start}
+.xcell.sel{outline:3px solid #1c77b5;outline-offset:0;z-index:2}
+.xfoot{display:flex;justify-content:space-between;color:#000;font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif;padding:10px 4px 4px;line-height:1.4}.xfoot span{flex:1}
+.m-occupied{background:#fff}.m-ready{background:#00b050!important;color:#000}.m-offline{background:#ffff00!important}
+.m-flagged{background:#ffc000!important}.m-none{background:#eee!important;color:#888}
 .mdot{display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid #fff}.mdot.m2{background:#e8a200}.mdot.m3{background:#d42a0b}
-.mcell .mdot{position:absolute;top:2px;right:2px}
-.mwrench{position:absolute;top:2px;left:2px;width:8px;height:8px;background:#ffc000;border:1px solid #c99700;transform:rotate(45deg)}
+.xcell .mdot{position:absolute;top:2px;right:2px}
+.xcell .mwrench{position:absolute;bottom:3px;right:3px}
+.mwrench{display:inline-block;width:8px;height:8px;background:#ffc000;border:1px solid #c99700;transform:rotate(45deg)}
 .mappop{position:sticky;bottom:12px;box-shadow:0 6px 24px rgba(0,0,0,.18)}
 .stats a{background:var(--bg);border-radius:8px;padding:8px 4px;display:flex;flex-direction:column;color:inherit;text-decoration:none}
 .stats .warn-n{color:var(--warn)}
