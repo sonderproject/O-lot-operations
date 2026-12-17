@@ -1,6 +1,10 @@
 "use client";
 import { useRef, useState } from "react";
 import Link from "next/link";
+import {
+  ArrowLeft, ArrowRight, Ban, BatteryCharging, Bike, Briefcase, CalendarDays, Check, Cigarette, ClipboardList, Coffee,
+  Droplets, FireExtinguisher, Building2, Lock, Maximize2, Package, PawPrint, Toilet, User, Utensils, Wrench, Zap, ZoomIn, ZoomOut,
+} from "lucide-react";
 import type { MapCell } from "@/lib/ops/map-layout";
 import { tentNumbers, type SheetSpec } from "@/lib/ops/map-sheet";
 import { tentState, type TentState } from "@/lib/ops/tent-state";
@@ -10,9 +14,14 @@ export type TentInfo = {
   people: { name: string; uid: string; streak: number }[];
 };
 
+type Icon = typeof Bike;
+const ICONS: Record<string, Icon> = {
+  bike: Bike, toilet: Toilet, left: ArrowLeft, right: ArrowRight, package: Package, charging: BatteryCharging, coffee: Coffee,
+  office: Building2, water: Droplets, clipboard: ClipboardList, lock: Lock, dining: Utensils, briefcase: Briefcase, zap: Zap, smoking: Cigarette,
+};
 const LABEL: Record<TentState, string> = { occupied: "Occupied", ready: "Ready for intake", flagged: "Needs work", offline: "Not operational" };
 
-/** The site drawn like the roster's Excel Map tab: same places, numbers, colors and "1 P / 1 A" lines. Tap a tent to see who's in it. */
+/** The site laid out exactly like the roster's Map tab, drawn as a modern site plan. Tap a tent to see who's in it. */
 export default function SiteMap({ cells, info, sheet, date }: { cells: MapCell[]; info: Record<string, TentInfo>; sheet: SheetSpec; date: string }) {
   const [sel, setSel] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1.15);
@@ -28,69 +37,95 @@ export default function SiteMap({ cells, info, sheet, date }: { cells: MapCell[]
     count.animals += info[code]?.animals ?? 0;
   }
   const { crop } = sheet;
-  const px = (v: number) => `${(v * zoom).toFixed(1)}px`;
+  const z = (v: number) => v * zoom;
+  const px = (v: number) => `${z(v).toFixed(1)}px`;
   const at = (x: number, y: number, w: number, h: number) => ({ left: px(x - crop.x), top: px(y - crop.y), width: px(w), height: px(h) });
-  const fit = () => { const w = wrap.current?.clientWidth; if (w) setZoom(Math.max(0.3, +((w - 4) / crop.w).toFixed(2))); };
+  const icon = (n: number) => Math.max(7, Math.round(z(n)));
+  const fit = () => { const w = wrap.current?.clientWidth; if (w) setZoom(Math.max(0.3, +((w - 24) / crop.w).toFixed(2))); };
+  const step = (d: number) => setZoom((v) => Math.min(2.4, Math.max(0.3, +(v + d).toFixed(2))));
   const cur = sel ? info[sel] : null;
+  const gap = 1.6; // space between tiles, in sheet pixels
 
-  const lines = (code: string): [string, string] => {
+  const body = (code: string) => {
     const s = stateOf(code), t = info[code];
-    if (s === "ready") return ["R", "R"];
-    if (s === "offline" || s === "none") return ["X", "X"];
-    if (s === "flagged") return [t?.needs_cleanout ? "CO" : "RP", t?.needs_cleanout && t?.needs_replacement ? "RP" : "X"];
-    return [`${t!.people.length} P`, t!.animals ? `${t.animals} A` : ""];
+    if (s === "ready") return <span className="xl"><Check size={icon(11)} strokeWidth={3.2} aria-hidden /></span>;
+    if (s === "offline" || s === "none") return <span className="xl"><Ban size={icon(8.5)} strokeWidth={2.5} aria-hidden /></span>;
+    if (s === "flagged") return <span className="xl">{t?.needs_cleanout ? "CO" : "RP"}</span>;
+    return (
+      <>
+        <span className="xl"><User size={icon(8.5)} strokeWidth={2.5} aria-hidden />{t!.people.length}</span>
+        {t!.animals > 0 && <span className="xl xa"><PawPrint size={icon(8.5)} strokeWidth={2.5} aria-hidden />{t!.animals}</span>}
+      </>
+    );
   };
 
   return (
     <div className="stack">
-      <div className="maphead">
-        <b className="grow">O-Lot Safe Sleeping Map</b>
-        <button type="button" className="btn small" onClick={fit}>Fit</button>
-        <button type="button" className="btn small" onClick={() => setZoom((z) => Math.max(0.3, +(z - 0.15).toFixed(2)))} aria-label="Zoom out">−</button>
-        <button type="button" className="btn small" onClick={() => setZoom((z) => Math.min(2.2, +(z + 0.15).toFixed(2)))} aria-label="Zoom in">+</button>
+      <div className="xbar">
+        <div className="xstats">
+          <span><i className="sw s-occupied" />Occupied <b>{count.occupied}</b></span>
+          <span><i className="sw s-ready" />Ready <b>{count.ready}</b></span>
+          <span><i className="sw s-flagged" />Clean-out / replace <b>{count.flagged}</b></span>
+          <span><i className="sw s-offline" />Not operational <b>{count.offline}</b></span>
+          <span className="xstat-soft"><User size={13} aria-hidden /> <b>{count.people}</b> <PawPrint size={13} aria-hidden /> <b>{count.animals}</b></span>
+        </div>
+        <div className="xzoom" role="group" aria-label="Zoom">
+          <button type="button" onClick={() => step(-0.15)} aria-label="Zoom out"><ZoomOut size={17} /></button>
+          <button type="button" onClick={fit} aria-label="Fit to screen"><Maximize2 size={16} /><span>Fit</span></button>
+          <button type="button" onClick={() => step(0.15)} aria-label="Zoom in"><ZoomIn size={17} /></button>
+        </div>
       </div>
-      <div className="mlegend">
-        <span><i className="sw m-occupied" />Occupied <b>{count.occupied}</b></span>
-        <span><i className="sw m-ready" />Ready <b>{count.ready}</b></span>
-        <span><i className="sw m-flagged" />Clean-out / replace <b>{count.flagged}</b></span>
-        <span><i className="sw m-offline" />Not operational <b>{count.offline}</b></span>
-        <span className="muted">{count.people} P · {count.animals} A</span>
-      </div>
+
       <div className="mapwrap" ref={wrap}>
         <div className="xsheet" style={{ width: px(crop.w), height: px(crop.h), fontSize: px(sheet.font) }}>
-          <div className="xtitle" style={{ ...at(107, 108, 151, 50), fontSize: px(13) }}><b>{sheet.title}</b><b>Date: {date}</b></div>
-          {sheet.landmarks.map((l, i) => (
-            <div key={i} className="xland" style={{ ...at(l.x, l.y, l.w, l.h), fontSize: px(10), background: l.fill, borderColor: l.border ?? "#3a3a3a" }}>{l.label}</div>
+          <div className="xtitle" style={{ ...at(100, 104, 158, 56), borderRadius: px(10) }}>
+            <b style={{ fontSize: px(16) }}>{sheet.title}</b>
+            <span style={{ fontSize: px(10.5) }}><CalendarDays size={icon(10)} aria-hidden />{date}</span>
+          </div>
+          {sheet.landmarks.map((l, i) => {
+            const I = ICONS[l.icon];
+            const tall = l.h > l.w * 1.4;
+            return (
+              <div key={i} className={`xland k-${l.kind}`} style={{ ...at(l.x + gap, l.y + gap, l.w - gap * 2, l.h - gap * 2), fontSize: px(l.w < 70 ? 8.6 : 9.6), borderRadius: px(7), flexDirection: l.h < 45 || (l.kind === "nav" && !tall) ? "row" : "column" }}>
+                {I && <I size={icon(l.kind === "nav" ? 11 : 13)} strokeWidth={2} aria-hidden />}
+                <span>{l.label}</span>
+              </div>
+            );
+          })}
+          {sheet.fires.map(([x, y], i) => (
+            <div key={i} className="xfire" title="Fire safety" aria-label="Fire safety" style={at(x - 11, y - 11, 22, 22)}>
+              <FireExtinguisher size={icon(12)} strokeWidth={2.2} aria-hidden />
+            </div>
           ))}
-          {sheet.fires.map(([x, y], i) => <div key={i} className="xfire" style={{ ...at(x - 19, y - 17, 38, 33), fontSize: px(9) }}><svg viewBox="0 0 38 33" aria-hidden="true"><polygon points="19,1.5 37,31.5 1,31.5" fill="#ffff00" stroke="#1f3864" strokeWidth="1.6" /></svg><span>Fire</span></div>)}
-          {sheet.blank?.cols.map((c) => <div key={c} className="xblank" style={at(sheet.x0 + c * sheet.col, sheet.blank!.y, sheet.col, sheet.tent)} />)}
+          {sheet.blank?.cols.map((c) => <div key={c} className="xblank" style={{ ...at(sheet.x0 + c * sheet.col + gap, sheet.blank!.y + gap, sheet.col - gap * 2, sheet.tent - gap * 2), borderRadius: px(4) }} />)}
           {cells.map(([r, c, code]) => {
             const s = stateOf(code), t = info[code], m = missed(code);
             const x = sheet.x0 + c * sheet.col, y = sheet.rows[r];
-            const [l2, l3] = lines(code);
             return (
               <div key={code}>
-                <div className="xno" style={{ ...at(x, y, sheet.col, sheet.label), fontSize: px(9) }}>{nums.get(code)}</div>
-                <button type="button" className={`xcell m-${s}${sel === code ? " sel" : ""}`} style={at(x, y + sheet.label, sheet.col, sheet.tent)}
+                <div className="xno" style={{ ...at(x, y, sheet.col, sheet.label), fontSize: px(7.8) }}>{nums.get(code)}</div>
+                <button type="button" className={`xcell s-${s}${sel === code ? " sel" : ""}`}
+                  style={{ ...at(x + gap, y + sheet.label + gap * 0.5, sheet.col - gap * 2, sheet.tent - gap * 1.5), borderRadius: px(4.5) }}
                   onClick={() => setSel(sel === code ? null : code)} aria-label={`Tent ${code}, ${s === "none" ? "not in the app" : LABEL[s]}`} aria-pressed={sel === code}>
-                  <b>{code}</b><span>{l2}</span><span>{l3}</span>
-                  {s === "occupied" && (t?.needs_cleanout || t?.needs_replacement) && <i className="mwrench" title="Needs clean-out or replacement" />}
-                  {m >= 2 && <i className={`mdot ${m >= 3 ? "m3" : "m2"}`} />}
+                  <b>{code.replace(/^V-/, "")}</b>
+                  {body(code)}
+                  {s === "occupied" && (t?.needs_cleanout || t?.needs_replacement) && <i className="xwork" title="Needs clean-out or replacement"><Wrench size={icon(6.5)} strokeWidth={3} aria-hidden /></i>}
+                  {m >= 2 && <i className={`xmiss ${m >= 3 ? "m3" : "m2"}`} title={`${m} missed checks`} />}
                 </button>
               </div>
             );
           })}
         </div>
-        <div className="xfoot" style={{ width: px(crop.w), fontSize: px(12) }}>
-          <span>P: # of People<br />A: # of Animals</span>
-          <span style={{ textAlign: "center" }}>X: Not Operational<br /><b>Not to Scale</b></span>
-          <span style={{ textAlign: "right" }}>R: Ready<br />CO / RP: Needs clean-out / replacement</span>
+        <div className="xfoot" style={{ width: px(crop.w) }}>
+          <span><User size={13} aria-hidden /> people</span><span><PawPrint size={13} aria-hidden /> animals</span>
+          <span><Check size={13} aria-hidden /> ready</span><span><Ban size={13} aria-hidden /> not operational</span>
+          <span><Wrench size={13} aria-hidden /> CO clean-out · RP replacement</span>
+          <span><i className="xmiss m2 static" /> 2 missed</span><span><i className="xmiss m3 static" /> 3+ missed</span>
+          <span><FireExtinguisher size={13} aria-hidden /> fire safety</span>
+          <span className="muted">Not to scale</span>
         </div>
       </div>
-      <div className="mlegend">
-        <span><i className="mdot m2" />2 missed checks</span><span><i className="mdot m3" />3+ missed</span>
-        <span><i className="mwrench" style={{ position: "static" }} />Occupied, needs clean-out or replacement</span>
-      </div>
+
       {sel && (
         <div className="card mappop" role="status">
           <div className="row">

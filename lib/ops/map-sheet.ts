@@ -2,7 +2,8 @@
 // Units are sheet pixels; the map scales them. Tent positions come from MAP_LAYOUT (row, col);
 // everything around the tents (toilets, storage, fire points…) is placed as it is on the sheet. No client data here.
 
-export type Landmark = { x: number; y: number; w: number; h: number; label: string; fill: string; border?: string };
+export type LandmarkKind = "restroom" | "storage" | "office" | "green" | "plain" | "people" | "power" | "nav" | "muted" | "manager" | "smoking";
+export type Landmark = { x: number; y: number; w: number; h: number; label: string; kind: LandmarkKind; icon: string };
 export type SheetSpec = {
   title: string;
   x0: number; col: number;                 // left edge of grid column 0, column width
@@ -17,7 +18,6 @@ export type SheetSpec = {
 };
 
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-const STORAGE = "#fce4d6", BLUEGRAY = "#d6dce4", LIGHTBLUE = "#ddebf7", GREEN = "#e2efda", GRAY = "#f2f2f2";
 
 export const MAP_SHEET: Record<string, SheetSpec> = {
   S2: {
@@ -27,20 +27,20 @@ export const MAP_SHEET: Record<string, SheetSpec> = {
     firstNo: 1,
     blank: { y: 641, cols: [...range(0, 6), ...range(8, 11), ...range(13, 15), ...range(17, 21)] },
     landmarks: [
-      { x: 265, y: 108, w: 107, h: 25, label: "Bike Racks", fill: BLUEGRAY },
-      { x: 153, y: 168, w: 61, h: 192, label: "Toilets & Handwash", fill: BLUEGRAY, border: "#2f4b7c" },
-      { x: 92, y: 447, w: 164, h: 40, label: "To Access Road & Parking Lot ←", fill: GRAY },
-      { x: 147, y: 520, w: 51, h: 48, label: "Storage", fill: STORAGE },
-      { x: 147, y: 577, w: 51, h: 48, label: "Storage", fill: STORAGE },
-      { x: 204, y: 520, w: 54, h: 110, label: "Canopy & Charging Area", fill: GREEN },
-      { x: 85, y: 541, w: 55, h: 110, label: "Employee Break Area", fill: "#fff" },
-      { x: 147, y: 632, w: 51, h: 148, label: "Office", fill: LIGHTBLUE },
-      { x: 147, y: 789, w: 51, h: 49, label: "Water", fill: "#fff" },
-      { x: 222, y: 788, w: 50, h: 50, label: "Storage", fill: STORAGE },
-      { x: 284, y: 728, w: 51, h: 110, label: "Case Manager Tables", fill: LIGHTBLUE },
-      { x: 973, y: 510, w: 60, h: 110, label: "Toilets & Handwash", fill: "#d0cece" },
-      { x: 912, y: 651, w: 108, h: 84, label: "To Safety Checkpoint & Parking Lot →", fill: GRAY },
-      { x: 928, y: 783, w: 80, h: 55, label: "Lockers", fill: "#fff" },
+      { x: 265, y: 108, w: 107, h: 25, label: "Bike Racks", kind: "muted", icon: "bike" },
+      { x: 153, y: 168, w: 61, h: 192, label: "Toilets & Handwash", kind: "restroom", icon: "toilet" },
+      { x: 92, y: 447, w: 164, h: 40, label: "Access Road & Parking", kind: "nav", icon: "left" },
+      { x: 147, y: 520, w: 51, h: 48, label: "Storage", kind: "storage", icon: "package" },
+      { x: 147, y: 577, w: 51, h: 48, label: "Storage", kind: "storage", icon: "package" },
+      { x: 204, y: 520, w: 54, h: 110, label: "Canopy & Charging", kind: "green", icon: "charging" },
+      { x: 85, y: 541, w: 55, h: 110, label: "Employee Break Area", kind: "plain", icon: "coffee" },
+      { x: 147, y: 632, w: 51, h: 148, label: "Office", kind: "office", icon: "office" },
+      { x: 147, y: 789, w: 51, h: 49, label: "Water", kind: "plain", icon: "water" },
+      { x: 222, y: 788, w: 50, h: 50, label: "Storage", kind: "storage", icon: "package" },
+      { x: 284, y: 728, w: 51, h: 110, label: "Case Manager Tables", kind: "people", icon: "clipboard" },
+      { x: 973, y: 510, w: 60, h: 110, label: "Toilets & Handwash", kind: "restroom", icon: "toilet" },
+      { x: 912, y: 651, w: 108, h: 84, label: "Safety Checkpoint & Parking", kind: "nav", icon: "right" },
+      { x: 928, y: 783, w: 80, h: 55, label: "Lockers", kind: "plain", icon: "lock" },
     ],
     fires: [[653, 120], [256, 188], [1015, 168], [232, 708], [1015, 760]],
     crop: { x: 78, y: 96, w: 966, h: 750 },
@@ -51,12 +51,12 @@ export const MAP_SHEET: Record<string, SheetSpec> = {
     rows: [141, 206, 272, 337, 402, 468, 533, 599, 646, 694, 759],
     firstNo: 180,
     landmarks: [
-      { x: 402, y: 192, w: 109, h: 68, label: "Dining & Charging Area", fill: GREEN },
-      { x: 515, y: 191, w: 82, h: 66, label: "Program Manager Office", fill: "#fff2cc" },
-      { x: 609, y: 190, w: 53, h: 68, label: "Storage", fill: STORAGE },
-      { x: 667, y: 190, w: 80, h: 68, label: "Toilets & Handwash", fill: BLUEGRAY, border: "#2f4b7c" },
-      { x: 751, y: 189, w: 82, h: 68, label: "Generator", fill: STORAGE },
-      { x: 317, y: 611, w: 55, h: 89, label: "Smoking Area", fill: "#fff" },
+      { x: 402, y: 192, w: 109, h: 68, label: "Dining & Charging", kind: "green", icon: "dining" },
+      { x: 515, y: 191, w: 82, h: 66, label: "Program Manager Office", kind: "manager", icon: "briefcase" },
+      { x: 609, y: 190, w: 53, h: 68, label: "Storage", kind: "storage", icon: "package" },
+      { x: 667, y: 190, w: 80, h: 68, label: "Toilets & Handwash", kind: "restroom", icon: "toilet" },
+      { x: 751, y: 189, w: 82, h: 68, label: "Generator", kind: "power", icon: "zap" },
+      { x: 317, y: 611, w: 55, h: 89, label: "Smoking Area", kind: "smoking", icon: "smoking" },
     ],
     fires: [[619, 284], [400, 628]],
     crop: { x: 78, y: 96, w: 966, h: 740 },
