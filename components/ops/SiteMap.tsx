@@ -1,9 +1,9 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft, ArrowRight, Ban, BatteryCharging, Bike, Briefcase, CalendarDays, Check, Cigarette, ClipboardList, Coffee,
-  Droplets, FireExtinguisher, Building2, Lock, Maximize2, Package, PawPrint, Toilet, User, Utensils, Wrench, Zap, ZoomIn, ZoomOut,
+  Droplets, FireExtinguisher, Building2, Lock, Fullscreen, Maximize2, Minimize2, Moon, Package, Sun, PawPrint, Toilet, User, Utensils, Wrench, Zap, ZoomIn, ZoomOut,
 } from "lucide-react";
 import type { MapCell } from "@/lib/ops/map-layout";
 import { tentNumbers, type SheetSpec } from "@/lib/ops/map-sheet";
@@ -25,6 +25,18 @@ const LABEL: Record<TentState, string> = { occupied: "Occupied", ready: "Ready f
 export default function SiteMap({ cells, info, sheet, date }: { cells: MapCell[]; info: Record<string, TentInfo>; sheet: SheetSpec; date: string }) {
   const [sel, setSel] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1.15);
+  const [dark, setDark] = useState(false); // light by default (owner, 2026-12-17); each phone remembers its choice
+  const [full, setFull] = useState(false);
+  useEffect(() => { try { setDark(localStorage.getItem("olot-map-theme") === "dark"); } catch {} }, []);
+  const toggleTheme = () => setDark((d) => { try { localStorage.setItem("olot-map-theme", d ? "light" : "dark"); } catch {} return !d; });
+  useEffect(() => {
+    if (!full) return;
+    const old = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setFull(false); };
+    window.addEventListener("keydown", esc);
+    return () => { document.body.style.overflow = old; window.removeEventListener("keydown", esc); };
+  }, [full]);
   const wrap = useRef<HTMLDivElement>(null);
   const stateOf = (code: string): TentState | "none" => { const t = info[code]; return t ? tentState(t, t.people.length) : "none"; };
   const missed = (code: string) => Math.max(0, ...(info[code]?.people.map((p) => p.streak) ?? []));
@@ -60,7 +72,7 @@ export default function SiteMap({ cells, info, sheet, date }: { cells: MapCell[]
   };
 
   return (
-    <div className="stack">
+    <div className={`xmap stack${dark ? " xdark" : ""}${full ? " xfull" : ""}`} role={full ? "dialog" : undefined} aria-label={full ? "Site map, full screen" : undefined}>
       <div className="xbar">
         <div className="xstats">
           <span><i className="sw s-occupied" />Occupied <b>{count.occupied}</b></span>
@@ -73,6 +85,10 @@ export default function SiteMap({ cells, info, sheet, date }: { cells: MapCell[]
           <button type="button" onClick={() => step(-0.15)} aria-label="Zoom out"><ZoomOut size={17} /></button>
           <button type="button" onClick={fit} aria-label="Fit to screen"><Maximize2 size={16} /><span>Fit</span></button>
           <button type="button" onClick={() => step(0.15)} aria-label="Zoom in"><ZoomIn size={17} /></button>
+        </div>
+        <div className="xzoom" role="group" aria-label="View">
+          <button type="button" onClick={toggleTheme} aria-pressed={dark}>{dark ? <Sun size={16} /> : <Moon size={16} />}<span>{dark ? "Light mode" : "Dark mode"}</span></button>
+          <button type="button" onClick={() => setFull((f) => !f)} aria-pressed={full}>{full ? <Minimize2 size={16} /> : <Fullscreen size={16} />}<span>{full ? "Close" : "Full screen"}</span></button>
         </div>
       </div>
 
