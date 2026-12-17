@@ -3,6 +3,7 @@ import FilterList from "@/components/ops/FilterList";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ROLE_LABEL, requireAdmin, type Role } from "@/lib/auth";
+import { CHOICE_LISTS, isChoiceList, loadChoices } from "@/lib/ops/choices";
 import { adminClient, supabase } from "@/lib/supabase/server";
 import { loadBase, loadPosts } from "@/lib/ops/data";
 import { POSITION_LABEL, POSITIONS } from "@/lib/ops/labels";
@@ -81,6 +82,21 @@ async function saveSettings(fd: FormData) {
   done("ok=saved");
 }
 
+/** Admin replaces one dropdown list: one choice per line, in the order typed. */
+async function saveChoiceList(list: string, fd: FormData) {
+  "use server";
+  await requireAdmin();
+  if (!isChoiceList(list)) done("err=save");
+  const sb = await supabase();
+  const want = [...new Set(String(fd.get("values") ?? "").split("\n").map((v) => v.trim().slice(0, 200)).filter(Boolean))].slice(0, 300);
+  const { data: have } = await sb.from("choices").select("id,value,sort").eq("list", list);
+  const gone = (have ?? []).filter((h) => !want.includes(h.value)).map((h) => h.id);
+  if (gone.length) await sb.from("choices").delete().in("id", gone);
+  const rows = want.map((value, i) => ({ list, value, sort: i + 1 })).filter((r) => { const h = (have ?? []).find((x) => x.value === r.value); return !h || h.sort !== r.sort; });
+  if (rows.length) await sb.from("choices").upsert(rows, { onConflict: "list,value" });
+  done("ok=saved");
+}
+
 const MSG: Record<string, string> = {
   "err=name": "Enter a name.", "err=dupe": "Someone with that name is already on the list.", "err=email": "Enter a valid email.",
   "err=save": "Couldn't save the invite.", "err=remove": "Couldn't remove them. Try again.",
@@ -93,10 +109,11 @@ export default async function Team({ searchParams }: { searchParams: Promise<{ e
   const sp = await searchParams;
   const msg = sp.err ? MSG[`err=${sp.err}`] : sp.ok ? MSG[`ok=${sp.ok}`] : null;
   const sb = await supabase();
-  const [{ staff: allStaff, patterns, shiftTypes }, { sites }, { data: people }, { data: pending }] = await Promise.all([
+  const [{ staff: allStaff, patterns, shiftTypes }, { sites }, { data: people }, { data: pending }, choices] = await Promise.all([
     loadBase(sb), loadPosts(sb),
     sb.from("profiles").select("id,email,full_name,role,active").is("removed_at", null).order("created_at"),
     sb.from("invites").select("email,role,staff_id").order("created_at"),
+    loadChoices(sb),
   ]);
   const staff = allStaff.filter((s) => !s.removed_at);
   const days = (id: string) => patterns.filter((p) => p.staff_id === id).length;
@@ -173,6 +190,20 @@ export default async function Team({ searchParams }: { searchParams: Promise<{ e
         <div className="row">{sites.map((s) => <label key={s.code} className="check"><input type="checkbox" name={`site_${s.code}`} defaultChecked={s.active} />{s.name} open (shows its posts)</label>)}</div>
         <button className="btn small" style={{ alignSelf: "flex-start" }}>Save</button>
       </form>
+
+      <section className="stack" id="choices">
+        <h2 className="section-title">Dropdown choices</h2>
+        <p className="muted" style={{ margin: 0 }}>The answers staff pick from on forms. One per line, in the order they should show. Staff can still pick &quot;Other&quot; and type something new. Staff names come from the staff list above.</p>
+        <div className="card list">{CHOICE_LISTS.map((c) => (
+          <details key={c.list} className="li">
+            <summary><b>{c.label}</b> <span className="muted">({(choices[c.list] ?? []).length})</span></summary>
+            <form action={saveChoiceList.bind(null, c.list)} className="stack" style={{ marginTop: 8 }}>
+              <textarea name="values" rows={Math.min(14, Math.max(4, (choices[c.list] ?? []).length + 1))} defaultValue={(choices[c.list] ?? []).join("\n")} aria-label={c.label} />
+              <button className="btn primary small">Save list</button>
+            </form>
+          </details>
+        ))}</div>
+      </section>
 
       <div className="row"><Link className="btn" href="/ops/activity">Activity log</Link><Link className="btn" href="/ops/security">Sign out everywhere</Link><Link className="btn" href="/admin">Public site content</Link></div>
     </>

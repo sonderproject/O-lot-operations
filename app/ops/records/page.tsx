@@ -4,6 +4,9 @@ import { supabase } from "@/lib/supabase/server";
 import { KIND, KINDS, isKind, shortDate, show, type Kind, type Rec } from "@/lib/ops/records";
 import { addRecord } from "@/lib/ops/records-actions";
 import RecordFields from "@/components/ops/RecordFields";
+import ClientPicker from "@/components/ops/ClientPicker";
+import { shelterNow } from "@/lib/ops/time";
+import { loadChoices, loadStaffNames } from "@/lib/ops/choices";
 import FilterList from "@/components/ops/FilterList";
 import ExportLinks from "@/components/ops/ExportLinks";
 import { byTent } from "@/lib/ops/wellness";
@@ -25,17 +28,19 @@ export default async function Records({ searchParams }: { searchParams: Promise<
   const msg = sp.err ? MSG[`err=${sp.err}`] : sp.ok ? MSG[`ok=${sp.ok}`] : null;
   const sb = await supabase();
 
-  const [allRows, kindCounts, { data: people }, { data: tents }] = await Promise.all([
+  const [allRows, kindCounts, { data: people }, { data: tents }, choices, staffNames] = await Promise.all([
     fetchAll<Rec>((a, b) => sb.from("records").select("id,kind,participant_id,client_name,uid,tent,day,status,fields,note,created_at")
       .eq("kind", kind).order("day", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }).order("id").range(a, b)),
     Promise.all(KINDS.map((k) => sb.from("records").select("id", { count: "exact", head: true }).eq("kind", k.kind).then((r) => [k.kind, r.count ?? 0] as const))),
-    sb.from("participants").select("id,full_name,tent_id").eq("active", true),
+    sb.from("participants").select("id,full_name,uid,tent_id").eq("active", true),
     sb.from("tents").select("id,code"),
+    loadChoices(sb),
+    loadStaffNames(sb),
   ]);
   const rows = status ? allRows.filter((r) => r.status === status) : allRows;
   const n = (k: string) => kindCounts.find(([x]) => x === k)?.[1] ?? 0;
   const tentCode = new Map((tents ?? []).map((t) => [t.id, t.code]));
-  const roster = (people ?? []).map((p) => ({ id: p.id, name: p.full_name, tent: tentCode.get(p.tent_id ?? "") ?? "" }))
+  const roster = (people ?? []).map((p) => ({ id: p.id, name: p.full_name, uid: p.uid ?? "", tent: tentCode.get(p.tent_id ?? "") ?? "" }))
     .sort((a, b) => byTent(a.tent, b.tent) || a.name.localeCompare(b.name));
   const canAdd = !def.leadOnly || lead;
   const pid = roster.some((p) => p.id === sp.pid) ? sp.pid! : "";
@@ -57,16 +62,8 @@ export default async function Records({ searchParams }: { searchParams: Promise<
           <summary>Add {def.one}</summary>
           <form action={addRecord} className="stack" style={{ marginTop: 10 }}>
             <input type="hidden" name="kind" value={kind} />
-            <label>Client
-              <select className="input" name="pid" defaultValue={pid}>
-                <option value="">Someone not on the roster (type below)</option>
-                {roster.map((p) => <option key={p.id} value={p.id}>{p.tent ? `${p.tent} · ` : ""}{p.name}</option>)}
-              </select></label>
-            <div className="grid2">
-              <input className="input" name="client_name" maxLength={160} placeholder="Full name (if not on the roster)" aria-label="Full name" autoComplete="off" />
-              <input className="input" name="uid" maxLength={60} placeholder="Clarity UID" aria-label="Clarity UID" autoComplete="off" />
-            </div>
-            <RecordFields kind={kind} />
+            <div className="stack" style={{ gap: 4 }}><b style={{ fontSize: ".9rem" }}>Client</b><ClientPicker roster={roster} defaultPid={pid} /></div>
+            <RecordFields kind={kind} choices={choices} staffNames={staffNames} today={shelterNow().day} me={me.staffName ?? me.full_name ?? ""} />
             <button className="btn primary">Add</button>
           </form>
         </details>

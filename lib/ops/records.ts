@@ -4,7 +4,9 @@
 
 export type Kind = "service" | "appointment" | "housing" | "grievance" | "treatment" | "income" | "exit" | "suspension";
 export type FieldType = "text" | "long" | "date" | "time" | "select" | "number";
-export type Field = { key: string; label: string; type: FieldType; options?: string[]; max?: number };
+// list: a dropdown list Admin edits (public.choices), with "Other" to type a new answer.
+// staff: a dropdown of current staff names, with "Other".
+export type Field = { key: string; label: string; type: FieldType; options?: string[]; max?: number; list?: string; staff?: boolean };
 export type KindDef = {
   kind: Kind; label: string; one: string; sheet: string;
   dayLabel: string;            // what the main date means for this kind
@@ -34,9 +36,9 @@ export const KINDS: KindDef[] = [
     statuses: ["Open", "In progress", "Order placed", "Provided", "Completed"],
     fields: [
       { key: "category", label: "Category", type: "select", options: SERVICE_CATEGORIES },
-      { key: "item", label: "Service requested / provided", type: "text", max: 200 },
+      { key: "item", label: "Service requested / provided", type: "text", max: 200, list: "service_item" },
       { key: "contact", label: "Contact method", type: "select", options: CONTACT_METHODS },
-      { key: "assigned", label: "Assigned to", type: "text", max: 80 },
+      { key: "assigned", label: "Assigned to", type: "text", max: 80, staff: true },
       { key: "follow_up", label: "Follow-up / next check-in", type: "date" },
       { key: "completed_on", label: "Completed on", type: "date" },
       { key: "cls", label: "CLS updated?", type: "select", options: YES_NO_NA },
@@ -45,17 +47,17 @@ export const KINDS: KindDef[] = [
   { kind: "appointment", label: "CM appointments", one: "appointment", sheet: "CM Appointments", dayLabel: "Appointment date",
     statuses: ["Scheduled", "Completed", "Missed", "Rescheduled", "Cancelled"],
     fields: [
-      { key: "group", label: "Appointment type", type: "text", max: 80 },
+      { key: "group", label: "Appointment type", type: "text", max: 80, list: "appt_type" },
       { key: "time", label: "Time", type: "time" },
-      { key: "referred_by", label: "Staff referring", type: "text", max: 80 },
+      { key: "referred_by", label: "Staff referring", type: "text", max: 80, staff: true },
       { key: "referred_on", label: "Date referred", type: "date" },
     ] },
   { kind: "housing", label: "Housing", one: "housing entry", sheet: "Housing Tracker", dayLabel: "Interaction date",
     statuses: ["Needs to be completed", "In progress", "Completed"],
     fields: [
-      { key: "group", label: "Program / section", type: "text", max: 80 },
-      { key: "case_manager", label: "Case manager", type: "text", max: 80 },
-      { key: "outside_cm", label: "Outside CM", type: "text", max: 80 },
+      { key: "group", label: "Program / section", type: "text", max: 80, list: "housing_program" },
+      { key: "case_manager", label: "Case manager", type: "text", max: 80, staff: true },
+      { key: "outside_cm", label: "Outside CM", type: "text", max: 80, list: "outside_cm" },
     ] },
   { kind: "grievance", label: "Grievances", one: "grievance", sheet: "Participant Grievances", dayLabel: "Date submitted",
     statuses: ["Open", "In review", "Resolved"], fields: [] },
@@ -63,23 +65,23 @@ export const KINDS: KindDef[] = [
     statuses: [],
     fields: [
       { key: "group", label: "Section", type: "select", options: TREATMENT_SECTIONS },
-      { key: "need", label: "Primary need / resource / facility", type: "text", max: 160 },
-      { key: "assigned", label: "Assigned / referring staff", type: "text", max: 80 },
+      { key: "need", label: "Primary need / resource / facility", type: "text", max: 160, list: "treatment_need" },
+      { key: "assigned", label: "Assigned / referring staff", type: "text", max: 80, staff: true },
     ] },
   { kind: "income", label: "Income & benefits", one: "income entry", sheet: "Income tracker", dayLabel: "Date of contact",
     statuses: INCOME_ACTIONS,
     fields: [
-      { key: "source", label: "Income source", type: "text", max: 80 },
+      { key: "source", label: "Income source", type: "text", max: 80, list: "income_source" },
       { key: "monthly", label: "Monthly income ($)", type: "number" },
       { key: "wrp", label: "WRP / certifications", type: "text", max: 120 },
-      { key: "benefits", label: "Benefits", type: "text", max: 120 },
+      { key: "benefits", label: "Benefits", type: "text", max: 120, list: "benefits" },
       { key: "needs", label: "Needs benefits / restart", type: "text", max: 120 },
     ] },
   { kind: "exit", label: "Exits", one: "exit", sheet: "Exits", dayLabel: "Exit date", leadOnly: true,
     statuses: [],
     fields: [
-      { key: "reason", label: "Reason for exit", type: "text", max: 200 },
-      { key: "suspension", label: "Suspension time", type: "text", max: 60 },
+      { key: "reason", label: "Reason for exit", type: "text", max: 200, list: "exit_reason" },
+      { key: "suspension", label: "Suspension time", type: "text", max: 60, list: "suspension_time" },
       { key: "intake_on", label: "Intake date", type: "date" },
       { key: "clarity", label: "Exited in Clarity?", type: "select", options: ["Yes", "No"] },
     ] },
@@ -87,7 +89,7 @@ export const KINDS: KindDef[] = [
     statuses: ["Active", "Ended", "Appeal approved"],
     fields: [
       { key: "end_on", label: "End date", type: "date" },
-      { key: "reason", label: "Reason for suspension", type: "text", max: 200 },
+      { key: "reason", label: "Reason for suspension", type: "text", max: 200, list: "suspension_reason" },
       { key: "tier", label: "Tier", type: "select", options: ["II", "V"] },
       { key: "intake_on", label: "Intake date", type: "date" },
     ] },

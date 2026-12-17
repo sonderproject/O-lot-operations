@@ -1,5 +1,7 @@
 import { revalidatePath } from "next/cache";
 import FilterList from "@/components/ops/FilterList";
+import ChoiceField from "@/components/ops/ChoiceField";
+import { loadChoices } from "@/lib/ops/choices";
 import { redirect } from "next/navigation";
 import { Minus, Plus } from "lucide-react";
 import { requireUser } from "@/lib/auth";
@@ -71,9 +73,10 @@ export default async function Supplies({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const msg = sp.err ? MSG[`err=${sp.err}`] : sp.ok ? MSG[`ok=${sp.ok}`] : null;
   const sb = await supabase();
-  const [{ data: rows }, { data: siteRows }] = await Promise.all([
+  const [{ data: rows }, { data: siteRows }, choices] = await Promise.all([
     sb.from("supplies").select("id,name,kind,site_code,location,unit,on_hand,low_at,note,active,updated_at").order("name"),
     sb.from("sites").select("code,name,active").order("sort"),
+    loadChoices(sb),
   ]);
   const items = (rows ?? []) as Supply[];
   const sites = (siteRows ?? []).filter((s) => s.active);
@@ -92,8 +95,8 @@ export default async function Supplies({ searchParams }: { searchParams: Promise
         <label className="grow">Site<select name="site" defaultValue={i?.site_code ?? ""}><option value="">Both sites</option>{sites.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}</select></label>
       </div>
       <div className="row">
-        <label className="grow">Where it&apos;s kept<input className="input" name="location" maxLength={80} defaultValue={i?.location} placeholder="e.g. Site 2 storage" /></label>
-        <label className="grow">Counted in<input className="input" name="unit" maxLength={30} defaultValue={i?.unit} placeholder="e.g. boxes" /></label>
+        <label className="grow">Where it&apos;s kept<ChoiceField name="location" max={80} defaultValue={i?.location ?? ""} options={[...new Set([...(choices.supply_location ?? []), ...live.map((x) => x.location).filter(Boolean)])]} label="Where it's kept" /></label>
+        <label className="grow">Counted in<ChoiceField name="unit" max={30} defaultValue={i?.unit ?? ""} options={choices.supply_unit ?? []} label="Counted in" /></label>
       </div>
       <div className="row">
         <label className="grow">How many now<input className="input" name="on_hand" type="number" inputMode="numeric" min={0} defaultValue={i?.on_hand ?? 0} /></label>

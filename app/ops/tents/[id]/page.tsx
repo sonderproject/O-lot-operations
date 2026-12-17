@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { canHandoff, requireLead, requireUser } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
 import { loadTents } from "@/lib/ops/tents";
+import ChoiceField from "@/components/ops/ChoiceField";
+import { loadChoices } from "@/lib/ops/choices";
 import { addDays, dayLabel, shelterNow } from "@/lib/ops/time";
 import { ROUND_SHORT, STATUS_LABEL, byTent, needsEscalation, type Check } from "@/lib/ops/wellness";
 import { KIND, KINDS, shortDate, type Kind } from "@/lib/ops/records";
@@ -118,9 +120,10 @@ export default async function TentPage({ params, searchParams }: { params: Promi
   const sb = await supabase();
   const { data: tent } = await sb.from("tents").select("id,site_code,code,status,note,animals,needs_cleanout,needs_replacement").eq("id", id).maybeSingle();
   if (!tent) notFound();
-  const [{ tents, inTent, streak }, { data: site }] = await Promise.all([
+  const [{ tents, inTent, streak }, { data: site }, choices] = await Promise.all([
     loadTents(sb, shelterNow().day, tent.site_code),
     sb.from("sites").select("name").eq("code", tent.site_code).maybeSingle(),
+    loadChoices(sb),
   ]);
   const ps = inTent.get(tent.id) ?? [];
   const flagged = tent.needs_cleanout || tent.needs_replacement;
@@ -203,8 +206,8 @@ export default async function TentPage({ params, searchParams }: { params: Promi
                 </form></details>
               {lead && <details><summary>Exit from the program</summary>
                 <form action={exitPerson.bind(null, tent.id, p.id)} className="stack" style={{ marginTop: 8 }}>
-                  <input className="input" name="reason" maxLength={200} placeholder="Reason, e.g. housed, moved out, no-show" aria-label="Exit reason" />
-                  <input className="input" name="suspension" maxLength={60} placeholder="Suspension time, if any (e.g. 30 days)" aria-label="Suspension time" />
+                  <label>Reason for exit<ChoiceField name="reason" max={200} options={choices.exit_reason ?? []} label="Reason for exit" /></label>
+                  <label>Suspension time, if any<ChoiceField name="suspension" max={60} options={choices.suspension_time ?? []} label="Suspension time" /></label>
                   <textarea name="note" maxLength={2000} rows={2} placeholder="Notes (optional)" aria-label="Exit notes" />
                   <button className="btn small danger">Exit</button>
                   <span className="muted" style={{ fontSize: ".85rem" }}>This also adds an entry to Records → Exits.</span>

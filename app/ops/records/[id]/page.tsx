@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase/server";
 import { KIND, clarityNote, isKind, shortDate, show, type Rec } from "@/lib/ops/records";
 import { deleteRecord, logClarity, saveRecord } from "@/lib/ops/records-actions";
 import RecordFields from "@/components/ops/RecordFields";
+import { loadChoices, loadStaffNames } from "@/lib/ops/choices";
 import ClarityNote from "@/components/ops/ClarityNote";
 
 const MSG: Record<string, string> = {
@@ -26,9 +27,11 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
   const def = KIND[r.kind];
   const canEdit = !def.leadOnly || lead;
   const ids = [r.created_by, r.updated_by].filter(Boolean) as string[];
-  const [{ data: who }, { data: p }] = await Promise.all([
+  const [{ data: who }, { data: p }, choices, staffNames] = await Promise.all([
     ids.length ? sb.from("profiles").select("id,full_name,email").in("id", ids) : Promise.resolve({ data: [] as { id: string; full_name: string; email: string }[] }),
     r.participant_id ? sb.from("participants").select("id,active,tent_id").eq("id", r.participant_id).maybeSingle() : Promise.resolve({ data: null }),
+    loadChoices(sb),
+    loadStaffNames(sb),
   ]);
   const name = (x: string | null) => (x ? (who ?? []).find((w) => w.id === x)?.full_name || "Someone" : "Sheet import");
   const msg = sp.err ? MSG[`err=${sp.err}`] : sp.ok ? MSG[`ok=${sp.ok}`] : null;
@@ -73,7 +76,7 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
                 <label>Tent<input className="input" name="tent" defaultValue={r.tent} maxLength={20} /></label>
               </div>
             )}
-            <RecordFields kind={r.kind} r={r} />
+            <RecordFields kind={r.kind} r={r} choices={choices} staffNames={staffNames} />
             <button className="btn primary">Save</button>
           </form>
         </details>
