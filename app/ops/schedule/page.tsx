@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FilterList from "@/components/ops/FilterList";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
@@ -29,6 +30,7 @@ export default async function Schedule({ searchParams }: { searchParams: Promise
         <Link className="btn small" href={q(addDays(start, 7))} aria-label="Next week"><ChevronRight size={16} /></Link>
       </div>
 
+      <FilterList rows="section.card" placeholder="Search a staff name" />
       {days.map((d) => (
         <section key={d} className={`card${d === today ? " today" : ""}`}>
           <h2 className="section-title">{dayLabel(d, { weekday: "long", month: "short", day: "numeric" })}{d === today && <span className="tag ok" style={{ marginLeft: 8 }}>Today</span>}</h2>

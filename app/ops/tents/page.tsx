@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FilterList from "@/components/ops/FilterList";
 import { requireUser } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
 import { loadTents } from "@/lib/ops/tents";
@@ -39,7 +40,7 @@ export default async function Tents({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <>
-      <h1 className="page-title">Tents</h1>
+      <h1 className="page-title">Roster</h1>
       <section className="card stack">
         <div className="row" role="group" aria-label="Site">
           {sites.map((s) => <Link key={s.code} className={`btn small${s.code === site ? " primary" : ""}`} href={`/ops/tents?site=${s.code}`}>{s.name}</Link>)}
@@ -61,6 +62,7 @@ export default async function Tents({ searchParams }: { searchParams: Promise<{ 
         <ExportLinks list="roster" label="Export roster" />
       </section>
 
+      <FilterList rows=".tentli" placeholder="Search tent, name or UID" />
       <section className="card list">
         {list.length === 0 && <p className="muted">No tents match.</p>}
         {list.map((t) => {

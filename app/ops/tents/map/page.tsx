@@ -25,7 +25,7 @@ export default async function TentMap({ searchParams }: { searchParams: Promise<
   return (
     <>
       <div>
-        <Link className="eyebrow" href={`/ops/tents?site=${site}`}>‹ Tents</Link>
+        <Link className="eyebrow" href={`/ops/tents?site=${site}`}>‹ Roster</Link>
         <h1 className="page-title">Site map</h1>
       </div>
       <nav className="tabs">

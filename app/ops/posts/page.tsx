@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import FilterList from "@/components/ops/FilterList";
 import { X } from "lucide-react";
 import ShiftSwitch from "@/components/ops/ShiftSwitch";
 import { requireUser } from "@/lib/auth";
@@ -65,6 +66,7 @@ export default async function Posts({ searchParams }: { searchParams: Promise<{ 
       {empty.length > 0 && <div className="flag">No one on: {empty.join(", ")}.</div>}
       {offShift.length > 0 && <div className="flag">Not on the schedule for this shift: {offShift.join(", ")}. Add their coverage on the Coverage page so the count is right.</div>}
 
+      <FilterList rows="section.card" placeholder="Search posts or staff" />
       {shown.map((p) => {
         const here = (rows ?? []).filter((r) => r.post_id === p.id);
         return (

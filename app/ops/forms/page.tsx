@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FilterList from "@/components/ops/FilterList";
 import { canHandoff, requireUser } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
 import { deleteFile, renameFile } from "@/lib/ops/files-actions";
@@ -17,6 +18,7 @@ export default async function Forms() {
   return (
     <>
       <h1 className="page-title">Forms</h1>
+      <FilterList rows=".card.list > .li" groups="section.card.list" placeholder="Search forms" />
       <section className="card list">
         <h2 className="section-title">Daily wellness roster</h2>
         <p className="muted" style={{ margin: 0 }}>Today&apos;s tents and names, ready to print for the round.</p>

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { canHandoff, requireLead, requireUser } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
 import { loadTents } from "@/lib/ops/tents";
-import { dayLabel, shelterNow } from "@/lib/ops/time";
+import { addDays, dayLabel, shelterNow } from "@/lib/ops/time";
 import { ROUND_SHORT, STATUS_LABEL, byTent, needsEscalation, type Check } from "@/lib/ops/wellness";
 import { KIND, KINDS, shortDate, type Kind } from "@/lib/ops/records";
 import { deleteFile } from "@/lib/ops/files-actions";
@@ -104,7 +104,7 @@ const MSG: Record<string, string> = {
   "err=name": "Enter the person's full name.", "err=uid": "That UID is already on someone in a tent.", "err=save": "Couldn't save. Try again.",
   "err=offline": "This tent is offline. Open it first.", "err=move": "Pick a tent that's open and not flagged for clean-out or replacement.",
   "err=notready": "This tent needs a clean-out or replacement first. A Lead or Admin marks it done.", "err=flaglead": "A Lead or Admin marks clean-outs and replacements done.",
-  "ok=flagged": "Flagged. It shows on Today, Tents and the map.", "ok=cleared": "Marked done.", "err=occupied": "Move or exit the people in this tent first.",
+  "ok=flagged": "Flagged. It shows on Today, Roster and the map.", "ok=cleared": "Marked done.", "err=occupied": "Move or exit the people in this tent first.",
   "ok=in": "Moved in.", "ok=saved": "Saved.", "ok=moved": "Moved to this tent.", "ok=exited": "Exited. They're off the roster.",
   "ok=reviewed": "Marked as reviewed. The alert clears until they miss again.", "ok=tent": "Tent saved.", "ok=animals": "Animal count saved.",
 };
@@ -118,26 +118,29 @@ export default async function TentPage({ params, searchParams }: { params: Promi
   const sb = await supabase();
   const { data: tent } = await sb.from("tents").select("id,site_code,code,status,note,animals,needs_cleanout,needs_replacement").eq("id", id).maybeSingle();
   if (!tent) notFound();
-  const { tents, inTent, checks, streak } = await loadTents(sb, shelterNow().day, tent.site_code);
-  const { data: site } = await sb.from("sites").select("name").eq("code", tent.site_code).maybeSingle();
+  const [{ tents, inTent, streak }, { data: site }] = await Promise.all([
+    loadTents(sb, shelterNow().day, tent.site_code),
+    sb.from("sites").select("name").eq("code", tent.site_code).maybeSingle(),
+  ]);
   const ps = inTent.get(tent.id) ?? [];
   const flagged = tent.needs_cleanout || tent.needs_replacement;
   const targets = tents.filter((t) => t.status === "open" && !t.needs_cleanout && !t.needs_replacement && t.id !== tent.id)
     .sort((a, b) => (inTent.get(a.id)?.length ?? 0) - (inTent.get(b.id)?.length ?? 0) || byTent(a.code, b.code));
   const pids = ps.map((p) => p.id);
-  const [{ data: recs }, { data: files }] = pids.length ? await Promise.all([
+  const [{ data: recs }, { data: files }, { data: checks }] = pids.length ? await Promise.all([
     sb.from("records").select("id,kind,participant_id,day,status,fields").in("participant_id", pids).order("day", { ascending: false, nullsFirst: false }),
     sb.from("files").select("id,participant_id,name,created_at,uploaded_by").eq("kind", "client").in("participant_id", pids).order("created_at", { ascending: false }),
-  ]) : [{ data: [] }, { data: [] }];
+    sb.from("wellness_checks").select("participant_id,day,round,status,checked_at").in("participant_id", pids).gte("day", addDays(shelterNow().day, -21)),
+  ]) : [{ data: [] }, { data: [] }, { data: [] }];
   const recsFor = (pid: string) => (recs ?? []).filter((r) => r.participant_id === pid) as { id: string; kind: Kind; day: string | null; status: string; fields: Record<string, string> }[];
   const filesFor = (pid: string) => (files ?? []).filter((f) => f.participant_id === pid);
-  const recent = (pid: string) => (checks as Check[]).filter((c) => c.participant_id === pid)
+  const recent = (pid: string) => ((checks ?? []) as Check[]).filter((c) => c.participant_id === pid)
     .sort((a, b) => b.day.localeCompare(a.day) || b.round.localeCompare(a.round)).slice(0, 6);
 
   return (
     <>
       <div>
-        <Link className="eyebrow" href={`/ops/tents?site=${tent.site_code}`}>‹ {site?.name ?? tent.site_code} tents</Link>
+        <Link className="eyebrow" href={`/ops/tents?site=${tent.site_code}`}>‹ {site?.name ?? tent.site_code} roster</Link>
         <h1 className="page-title">Tent {tent.code} {tent.status === "offline" && <span className="tag">Offline</span>}
           {tent.needs_cleanout && <span className="tag warn" style={{ marginLeft: 6 }}>Needs clean-out</span>}
           {tent.needs_replacement && <span className="tag warn" style={{ marginLeft: 6 }}>Needs replacement</span>}</h1>

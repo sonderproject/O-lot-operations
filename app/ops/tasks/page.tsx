@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FilterList from "@/components/ops/FilterList";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -165,7 +166,7 @@ function TaskFields({ t, day, staff, sites }: { t?: Task; day: string; staff: { 
   );
 }
 
-export default async function Tasks({ searchParams }: { searchParams: Promise<{ day?: string; err?: string; ok?: string; open?: string; at?: string }> }) {
+export default async function Tasks({ searchParams }: { searchParams: Promise<{ day?: string; err?: string; ok?: string; open?: string; at?: string; new?: string }> }) {
   const me = await requireUser();
   const lead = canHandoff(me);
   const sp = await searchParams;
@@ -259,9 +260,9 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
         <Link className="btn small" href={`/ops/tasks?day=${addDays(day, 1)}`} aria-label="Day after"><ChevronRight size={16} /></Link>
       </div>
       {msg && <div className={sp.err ? "err" : "flag"}>{msg}</div>}
-      <ScrollTo id={sp.at} />
+      <ScrollTo id={sp.at ?? (sp.new === "1" ? "add" : undefined)} />
 
-      {lead && <details className="card">
+      {lead && <details className="card" id="add" open={sp.new === "1"}>
         <summary><b>Add a task</b></summary>
         <form action={addTask.bind(null, day)} className="stack" style={{ marginTop: 8 }}>
           <TaskFields day={day} staff={activeStaff} sites={sites} />
@@ -275,6 +276,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
         {myTasks.length ? myTasks.map((t) => <Row key={t.id} t={t} mineList />) : <p className="muted" style={{ margin: 0 }}>Nothing assigned to you{mine.length ? " or your shift" : ""} {isToday ? "today" : "this day"}.</p>}
       </section>}
 
+      <FilterList rows=".li.task" groups=".list > .stack, .list" placeholder="Search tasks, people or shifts" />
       <section className="card list">
         <div className="row"><h2 className="section-title grow">Everyone&apos;s tasks</h2><span className="tag">{doneCount} of {tasks.length} done</span></div>
         {tasks.length === 0 && <p className="muted" style={{ margin: 0 }}>No tasks {isToday ? "today" : "this day"}.{lead ? " Add one above." : ""}</p>}

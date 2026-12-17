@@ -46,7 +46,7 @@ export default async function NewIntake({ searchParams }: { searchParams: Promis
   return (
     <>
       <div>
-        <Link className="eyebrow" href={`/ops/tents?site=${site}`}>‹ Tents</Link>
+        <Link className="eyebrow" href={`/ops/tents?site=${site}`}>‹ Roster</Link>
         <h1 className="page-title">New intake</h1>
       </div>
       {sp.err && MSG[sp.err] && <div className="err">{MSG[sp.err]}</div>}
@@ -56,7 +56,7 @@ export default async function NewIntake({ searchParams }: { searchParams: Promis
       {ready.length === 0 ? (
         <section className="card stack">
           <b>No tents are ready for intake at this site.</b>
-          <span className="muted">Tents waiting on a clean-out or replacement show on <Link href={`/ops/tents?site=${site}&show=cleanout`}>Tents</Link>. A Lead or Admin marks them done.</span>
+          <span className="muted">Tents waiting on a clean-out or replacement show on <Link href={`/ops/tents?site=${site}&show=cleanout`}>Roster</Link>. A Lead or Admin marks them done.</span>
         </section>
       ) : (
         <form action={intake.bind(null, site)} className="card stack">

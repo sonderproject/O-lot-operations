@@ -15,7 +15,7 @@ const MSG: Record<string, string> = {
   "err=lead": "Only a Lead or Admin can add or change this.", "ok=removed": "Removed.",
 };
 
-export default async function Records({ searchParams }: { searchParams: Promise<{ k?: string; status?: string; pid?: string; err?: string; ok?: string }> }) {
+export default async function Records({ searchParams }: { searchParams: Promise<{ k?: string; status?: string; pid?: string; err?: string; ok?: string; new?: string }> }) {
   const me = await requireUser();
   const lead = canHandoff(me);
   const sp = await searchParams;
@@ -53,7 +53,7 @@ export default async function Records({ searchParams }: { searchParams: Promise<
       </nav>
 
       {canAdd && (
-        <details className="card" open={!!pid}>
+        <details className="card" open={!!pid || sp.new === "1"}>
           <summary>Add {def.one}</summary>
           <form action={addRecord} className="stack" style={{ marginTop: 10 }}>
             <input type="hidden" name="kind" value={kind} />

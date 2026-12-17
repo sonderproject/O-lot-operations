@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import OpsNav from "@/components/ops/OpsNav";
+import AppNav from "@/components/ops/AppNav";
 import IdleLock from "@/components/ops/IdleLock";
 import { canHandoff, requireUser } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
@@ -23,9 +23,9 @@ export default async function OpsLayout({ children }: { children: React.ReactNod
     <>
       <header className="top"><div className="top-in">
         <Link href="/ops" className="brand">O-lot Ops</Link>
-        <OpsNav admin={me.role === "admin"} handoffs={handoffsOn} pending={pending.length} />
         <span className="grow" />
-        <form action={signOut}><button className="btn small">Sign out</button></form>
+        <AppNav who={{ admin: me.role === "admin", lead: me.role === "lead", position: me.position }} pending={pending.length} signOut={signOut} />
+        <form action={signOut} className="desk-only"><button className="btn small">Sign out</button></form>
       </div></header>
       <main className="shell">{children}</main>
       <IdleLock minutes={IDLE_MINUTES} />

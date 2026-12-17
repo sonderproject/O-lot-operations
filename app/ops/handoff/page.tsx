@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import FilterList from "@/components/ops/FilterList";
 import { redirect } from "next/navigation";
 import { requireLead } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
@@ -68,6 +69,7 @@ export default async function Handoff({ searchParams }: { searchParams: Promise<
 
       <section className="stack">
         <h2 className="section-title">Recent</h2>
+        <FilterList rows="article.card" placeholder="Search handoffs" />
         {(list ?? []).length === 0 && <p className="muted">No handoffs yet.</p>}
         {(list ?? []).map((h) => {
           const by = ackBy.get(h.id) ?? [];

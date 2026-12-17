@@ -1,4 +1,5 @@
 import { requireAdmin } from "@/lib/auth";
+import FilterList from "@/components/ops/FilterList";
 import { supabase } from "@/lib/supabase/server";
 
 const TABLE: Record<string, string> = {
@@ -40,6 +41,7 @@ export default async function Activity({ searchParams }: { searchParams: Promise
           {(access ?? []).length === 0 && <p className="muted">Nothing yet.</p>}
         </div>
       </details>
+      <FilterList rows=".card.list > .li" placeholder="Search who, what or when" />
       <div className="card list">
         {(data ?? []).length === 0 && <p className="muted">Nothing yet.</p>}
         {((data ?? []) as Row[]).map((r) => (

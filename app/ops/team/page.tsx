@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FilterList from "@/components/ops/FilterList";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ROLE_LABEL, requireAdmin, type Role } from "@/lib/auth";
@@ -109,6 +110,7 @@ export default async function Team({ searchParams }: { searchParams: Promise<{ e
       {msg && <div className={sp.err ? "err" : "flag"}>{msg}</div>}
 
       <section className="stack">
+        <FilterList rows=".card.list > .li" placeholder="Search staff or logins" />
         <h2 className="section-title">Staff ({staff.filter((s) => s.active).length} active)</h2>
         <div className="card list">{staff.map((s) => (
           <Link key={s.id} href={`/ops/team/${s.id}`} className="li row" style={{ color: "inherit" }}>

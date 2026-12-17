@@ -20,8 +20,16 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 ## Reference repo
 - `sonderproject/SonderThreads` (Surfdesk) is READ-ONLY inspiration for auth, roles and security. Never change, commit or push anything there.
 
-## Later (owner wants, not now)
-- Sync to the org's Excel files: when staff update the app, the matching Excel sheets update automatically (one-way, app → Excel; the app stays the source of truth). Possible via Microsoft Graph if the files live in OneDrive/SharePoint; likely needs the org's IT to approve an app connection. Fallback with no IT needed: "Download as Excel" in the same layout as the current sheets.
+## Excel sync (owner, 2026-12-17: two-way, "build the back end now, connect it later")
+- Goal: editing the app or the org's Excel sheets updates the other automatically. Backend built now; the live Microsoft connection (Graph, likely needs IT approval) comes later. Where the files live is not known yet.
+- Until connected: "Download as Excel" in the same layout as the current sheets stays the fallback.
+
+## Speed, navigation, input (owner, 2026-12-17)
+- Optimize: faster loading, very user friendly, organized navigation, dropdowns wherever answers repeat, modeled on Surfdesk.
+- Phone bottom tabs by role: shelter staff (operations) Today, Tasks, Map, Tents; case managers Today, Tasks, Wellness, Map; Admin Today, Tents, Map, Records. Everything else in a Menu sheet. Leads use the operations tabs (assumption, not confirmed).
+- Dropdown choice lists: Admin only adds or changes them.
+- "Tents" page and tab renamed **Roster** (owner, 2026-12-17; single tents are still "Tent A1").
+- Every list has a search box (owner, 2026-12-17: "everything needs a search function"); it filters on the phone (`components/ops/FilterList.tsx`). The Menu has a jump-to search for tents, clients and pages. Coverage (a calendar) has none.
 
 ## Accounts and security (approved 2026-12-16)
 - Roles (revised by owner 2026-12-16, modeled on Surfdesk): staff do the everyday work. **Staff** and **Lead** see everything else and add/change posts, shift notes and supplies. **Shift handoffs are Lead and Admin only** (owner, 2026-12-16): staff don't see the Handoff tab, handoffs on Today, or handoff data (enforced in the database). **Admin** has full access and is the only one who changes coverage (call-outs, covers, PTO), sees the activity log (who did what) and manages people, invites, schedules and shift settings.

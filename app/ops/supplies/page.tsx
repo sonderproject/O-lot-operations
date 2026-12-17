@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import FilterList from "@/components/ops/FilterList";
 import { redirect } from "next/navigation";
 import { Minus, Plus } from "lucide-react";
 import { requireUser } from "@/lib/auth";
@@ -107,6 +108,7 @@ export default async function Supplies({ searchParams }: { searchParams: Promise
       {msg && <div className={sp.err ? "err" : "flag"}>{msg}</div>}
       {low.length > 0 && <div className="err">Running low: {low.map((i) => `${i.name} (${i.on_hand})`).join(", ")}.</div>}
 
+      <FilterList rows=".card.list > .li" groups="section.stack" placeholder="Search supplies or where they are kept" />
       {KINDS.map((k) => {
         const list = live.filter((i) => i.kind === k);
         return (

@@ -16,7 +16,9 @@ export async function middleware(req: NextRequest) {
       },
     },
   });
-  const { data: { user } } = await sb.auth.getUser();
+  // Checked locally against the signing key (no auth-server trip); refreshes an expired token.
+  const { data } = await sb.auth.getClaims();
+  const user = data?.claims?.sub ? { id: data.claims.sub } : null;
   const path = req.nextUrl.pathname;
   const isProtected = PROTECTED.some((p) => path === p || path.startsWith(p + "/"));
   const to = (where: string) => {

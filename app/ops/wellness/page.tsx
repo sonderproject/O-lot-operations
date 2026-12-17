@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FilterList from "@/components/ops/FilterList";
 import { requireUser } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
 import { loadTents } from "@/lib/ops/tents";
@@ -55,7 +56,8 @@ export default async function Wellness({ searchParams }: { searchParams: Promise
         <Link href={`/ops/forms/roster?site=${site}&round=${round}`} className="muted" style={{ fontSize: ".85rem" }}>Print this roster</Link>
       </section>
 
-      {rows.length === 0 && <p className="muted">No one is housed at this site right now. Tents are in <Link href={`/ops/tents?site=${site}`}>Tents</Link>.</p>}
+      <FilterList rows=".wrow" groups="section.card.list" placeholder="Search name, UID or tent" />
+      {rows.length === 0 && <p className="muted">No one is housed at this site right now. Tents are on the <Link href={`/ops/tents?site=${site}`}>Roster</Link>.</p>}
       {groups.map((g) => (
         <section key={g} id={`row-${g}`} className="card list" style={{ scrollMarginTop: 70 }}>
           <h2 className="section-title">Row {g}</h2>

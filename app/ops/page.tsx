@@ -29,7 +29,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const handoffsOn = canHandoff(me);
   const none = Promise.resolve({ data: [] as { id: string; day: string; shift: number; body: string; follow_ups: string; incidents: string; notices: string; author_id: string; created_at: string; handoff_id?: string }[] });
   const round = currentRound(clock.minutes);
-  const [{ staff, patterns, shiftTypes }, events, { posts, sites }, assigns, note, handoffs, acks, tentData, roundChecks, taskRows, taskDone] = await Promise.all([
+  const [{ staff, patterns, shiftTypes }, events, { posts, sites }, assigns, note, handoffs, acks, tentData, roundChecks, taskRows, taskDone, { data: authors }] = await Promise.all([
     loadBase(sb),
     loadEvents(sb, now.day, addDays(now.day, 6)),
     loadPosts(sb),
@@ -41,6 +41,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
     sb.from("wellness_checks").select("participant_id").eq("day", clock.day).eq("round", round),
     sb.from("tasks").select("id,title,assign_kind,staff_ids,shift,repeat,weekdays,starts_on,ends_on,active,at").eq("active", true).lte("starts_on", clock.day),
     sb.from("task_done").select("task_id").eq("day", clock.day),
+    handoffsOn ? sb.from("profiles").select("id,full_name,email") : Promise.resolve({ data: [] as { id: string; full_name: string; email: string }[] }),
   ]);
   // Wellness: progress on the current round, 2-miss flags for everyone, 3+ alerts for Lead/Admin.
   const openTent = new Map(tentData.tents.filter((t) => t.status === "open").map((t) => [t.id, t]));
@@ -55,7 +56,6 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const type = shiftTypes.find((t) => t.code === now.shift);
   const name = new Map(staff.map((s) => [s.id, s.full_name]));
   const acked = new Set((acks.data ?? []).map((a) => a.handoff_id));
-  const { data: authors } = await sb.from("profiles").select("id,full_name,email");
   const author = new Map((authors ?? []).map((a) => [a.id, a.full_name || a.email]));
   const siteOn = new Map(sites.map((s) => [s.code, s.active]));
   const shownPosts = posts.filter((p) => p.active && p.shifts.includes(now.shift) && (!p.site_code || siteOn.get(p.site_code)));
