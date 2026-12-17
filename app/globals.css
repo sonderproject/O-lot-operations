@@ -149,12 +149,11 @@ h3{font-family:"Outfit Variable",system-ui,sans-serif;font-weight:500;font-size:
 .stats .warn-n{color:var(--warn)}
 .avail{display:flex;flex-direction:column;background:var(--accent-soft);border-radius:10px;padding:10px 12px;text-decoration:none}
 .avail b{font-size:1.8rem;line-height:1.1}
-/* Loading skeleton (shows the moment a page is tapped) */
-.skel-card{display:flex;flex-direction:column;gap:10px}
-.skel-line{height:14px;border-radius:7px;width:100%;background:linear-gradient(90deg,var(--line,#e5e7eb) 25%,color-mix(in srgb,var(--line,#e5e7eb) 50%,transparent) 50%,var(--line,#e5e7eb) 75%);background-size:200% 100%;animation:skel 1.2s linear infinite}
-.skel-line.w40{width:40%;height:22px}.skel-line.w50{width:50%}.skel-line.w60{width:60%}.skel-line.w70{width:70%}.skel-line.w80{width:80%}
-@keyframes skel{to{background-position:-200% 0}}
-@media (prefers-reduced-motion:reduce){.skel-line{animation:none}}
+/* Top progress bar the moment a link is tapped */
+.navbar-progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:100;background:var(--accent);opacity:0;pointer-events:none}
+.navbar-progress.on{opacity:1;animation:navprog 8s cubic-bezier(.1,.6,.2,1) forwards}
+@keyframes navprog{0%{width:0}15%{width:45%}100%{width:92%}}
+@media (prefers-reduced-motion:reduce){.navbar-progress.on{animation:none;width:60%}}
 /* App navigation (2026-12-17): phone bottom tabs + Menu sheet; computer top bar */
 .iconbtn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:999px;border:0;background:transparent;color:var(--fg);cursor:pointer}
 .iconbtn:hover{background:var(--hover)}
@@ -178,7 +177,7 @@ h3{font-family:"Outfit Variable",system-ui,sans-serif;font-weight:500;font-size:
 @media (min-width:760px){.sheet{border-radius:22px;padding-bottom:18px}}
 @keyframes sheet-up{from{transform:translateY(24px);opacity:.4}}
 @media (prefers-reduced-motion:reduce){.sheet{animation:none}}
-.sheet-head{display:flex;gap:8px;align-items:center;position:sticky;top:-14px;background:var(--surface);padding-top:2px;z-index:1}
+.menu-head{display:flex;gap:8px;align-items:center;position:sticky;top:-14px;background:var(--surface);padding-top:2px;z-index:1}
 .sheet-search{flex:1;display:flex;flex-direction:row;margin:0;align-items:center;gap:8px;border:1px solid var(--line);border-radius:14px;padding:0 12px;background:var(--bg);color:var(--muted)}
 .sheet-search input{flex:1;border:0;background:transparent;padding:12px 0;font-size:16px;color:var(--fg);outline:none;min-width:0}
 .sheet-group h3{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}

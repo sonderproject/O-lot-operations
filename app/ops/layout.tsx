@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import AppNav from "@/components/ops/AppNav";
 import IdleLock from "@/components/ops/IdleLock";
+import NavProgress from "@/components/ops/NavProgress";
+import { Suspense } from "react";
 import { canHandoff, requireUser } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
 import { pendingHandoffs } from "@/lib/ops/handoffs";
@@ -21,6 +23,7 @@ export default async function OpsLayout({ children }: { children: React.ReactNod
   const pending = handoffsOn ? await pendingHandoffs(await supabase(), me.id) : [];
   return (
     <>
+      <Suspense fallback={null}><NavProgress /></Suspense>
       <header className="top"><div className="top-in">
         <Link href="/ops" className="brand">O-lot Ops</Link>
         <span className="grow" />

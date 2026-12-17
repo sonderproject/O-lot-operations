@@ -77,8 +77,8 @@ export default function AppNav({ who, pending, signOut }: { who: NavWho; pending
 
       {open && (
         <div className="sheet-back" onClick={() => setOpen(false)}>
-          <div className="sheet" role="dialog" aria-modal="true" aria-label="Menu" onClick={(e) => e.stopPropagation()}>
-            <div className="sheet-head">
+          <div className="sheet" role="dialog" aria-modal="true" aria-label="Menu" onClick={(e) => { e.stopPropagation(); if ((e.target as HTMLElement).closest("a")) setOpen(false); }}>
+            <div className="menu-head">
               <label className="sheet-search"><Search size={18} />
                 <input ref={input} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a tent, client or page" aria-label="Find a tent, client or page" autoComplete="off" />
               </label>
