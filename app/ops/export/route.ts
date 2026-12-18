@@ -7,6 +7,7 @@ import { addDays, shelterNow } from "@/lib/ops/time";
 import { STATUS_LABEL, ROUND_SHORT, type CheckStatus, type Round } from "@/lib/ops/wellness";
 import { loadTents } from "@/lib/ops/tents";
 import { tentState } from "@/lib/ops/tent-state";
+import { SOURCES, groups, headline, periodRange, usDay, type ImpactCounts } from "@/lib/ops/impact";
 
 // Exports (owner, 2026-12-16): everyone signed in, PDF / Excel / CSV, every export logged.
 // pdfkit and exceljs need Node APIs.
@@ -15,7 +16,32 @@ export const dynamic = "force-dynamic";
 
 const FORMATS: ExportFormat[] = ["pdf", "xlsx", "csv"];
 type Sb = Awaited<ReturnType<typeof supabase>>;
-const LISTS = ["roster", "wellness", "supplies", "tasks", "all", ...KINDS.map((k) => k.kind)] as const;
+const LISTS = ["roster", "wellness", "supplies", "tasks", "all", "impact", "beds", ...KINDS.map((k) => k.kind)] as const;
+
+// Impact (Admin): the same numbers as the Impact page for the chosen dates, counts only.
+async function impact(sb: Sb, from: string, to: string, label: string, meta: string): Promise<ExportTable[]> {
+  const { data, error } = await sb.rpc("impact_counts", { p_from: from, p_to: to });
+  if (error || !data) throw new Error("impact");
+  const c = data as ImpactCounts;
+  const period = `${usDay(from)} – ${usDay(to)}`; void label;
+  return [
+    { title: "Impact highlights", meta: `${period} · ${meta}`, headers: ["Highlight", "Count"], body: headline(c).map((l) => [l.label, String(l.n)]) },
+    ...groups(c).map((g) => ({ title: `Impact: ${g.title}`, meta: g.lead, headers: ["What", "Count"], body: g.lines.map((l) => [l.note === "category" ? `   ${l.label}` : l.label, String(l.n)]) })),
+    { title: "Where the numbers come from", meta: period, headers: ["Source"], body: SOURCES.map((x) => [x]) },
+  ];
+}
+
+// Daily bed report: end-of-day bed counts per site (hourly snapshots, last of the day).
+async function beds(sb: Sb, from: string, to: string, label: string, meta: string): Promise<ExportTable> {
+  const [{ data }, { data: sites }] = await Promise.all([
+    sb.from("bed_snapshots").select("day,site_code,total,occupied,ready,offline,cleanout,replacement,people").gte("day", from).lte("day", to).order("day").order("site_code").limit(8000),
+    sb.from("sites").select("code,name"),
+  ]);
+  const name = new Map((sites ?? []).map((x) => [x.code, x.name]));
+  return { title: "Daily bed report", meta: `${usDay(from)} – ${usDay(to)} · ${meta}${label ? "" : ""}`,
+    headers: ["Day", "Site", "Beds", "Filled", "Available", "Offline", "Needs clean-out", "Needs replacement", "People housed"],
+    body: (data ?? []).map((b) => [usDay(b.day), name.get(b.site_code) ?? b.site_code, String(b.total), String(b.occupied), String(b.ready), String(b.offline), String(b.cleanout), String(b.replacement), String(b.people)]) };
+}
 
 async function records(sb: Sb, kind: (typeof KINDS)[number]["kind"], status: string, meta: string): Promise<ExportTable> {
   const rows = await fetchAll<Rec>((a, b) => {
@@ -94,7 +120,7 @@ export async function GET(req: Request) {
   const sb = await supabase();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  const { data: me } = await sb.from("profiles").select("active").eq("id", user.id).maybeSingle();
+  const { data: me } = await sb.from("profiles").select("active,role").eq("id", user.id).maybeSingle();
   if (!me?.active) return NextResponse.json({ error: "No access" }, { status: 403 });
 
   const sp = new URL(req.url).searchParams;
@@ -106,17 +132,22 @@ export async function GET(req: Request) {
   const meta = `O-lot Ops · exported ${day}`;
 
   let tables: ExportTable[];
+  const range = periodRange(day, "custom", sp.get("from") ?? "", sp.get("to") ?? "");
+  if ((list === "impact" || list === "beds") && range.key !== "custom") return NextResponse.json({ error: "Pick a date range" }, { status: 400 });
+  if (list === "impact" && me.role !== "admin") return NextResponse.json({ error: "Impact export is for Admin" }, { status: 403 });
   if (list === "all" && format === "csv") return NextResponse.json({ error: "Export everything is Excel or PDF" }, { status: 400 });
   if (list === "all") {
     tables = [await roster(sb, meta), await wellness(sb, meta), ...(await Promise.all(KINDS.map((k) => records(sb, k.kind, "", meta)))), await supplies(sb, meta), await tasks(sb, meta)];
-  } else if (isKind(list)) tables = [await records(sb, list, KIND[list].statuses.includes(status) ? status : "", meta)];
+  } else if (list === "impact") tables = await impact(sb, range.from, range.to, range.label, meta);
+  else if (list === "beds") tables = [await beds(sb, range.from, range.to, range.label, meta)];
+  else if (isKind(list)) tables = [await records(sb, list, KIND[list].statuses.includes(status) ? status : "", meta)];
   else tables = [await (list === "roster" ? roster : list === "wellness" ? wellness : list === "supplies" ? supplies : tasks)(sb, meta)];
 
   const rows = tables.reduce((n, t) => n + t.body.length, 0);
-  const { error: logErr } = await sb.from("access_log").insert({ action: "export", what: `${list}${status ? ` (${status})` : ""} as ${format}`, rows });
+  const { error: logErr } = await sb.from("access_log").insert({ action: "export", what: `${list}${status ? ` (${status})` : ""}${list === "impact" || list === "beds" ? ` ${range.from}..${range.to}` : ""} as ${format}`, rows });
   if (logErr) return NextResponse.json({ error: "Couldn't log the export" }, { status: 500 });
   const buf = await render(format, tables);
-  const name = `${fileStem(list === "all" ? "O-lot-Ops-everything" : tables[0].title)}-${day}.${format}`;
+  const name = `${fileStem(list === "all" ? "O-lot-Ops-everything" : list === "impact" ? "O-lot-Ops-Impact" : tables[0].title)}-${list === "impact" || list === "beds" ? `${range.from}-to-${range.to}` : day}.${format}`;
   return new NextResponse(new Uint8Array(buf), {
     headers: { "Content-Type": CONTENT_TYPES[format], "Content-Disposition": `attachment; filename="${name}"`, "Cache-Control": "no-store" },
   });

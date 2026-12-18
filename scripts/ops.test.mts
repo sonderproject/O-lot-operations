@@ -251,3 +251,20 @@ test("notice fill-in spots: cleaned, typed boxes, safe text", () => {
   assert.deepEqual(typedBoxes([...f, { k: "reason", page: 0, x: 1, y: 1, size: 10 }, { k: "reason", page: 1, x: 1, y: 1, size: 10 }]).map((b) => b.key), ["text:Items", "reason"]);
   assert.equal(pdfSafe("José’s “tent” – 🙂"), "José's \"tent\" - ");
 });
+
+import { periodRange, groups, headline } from "../lib/ops/impact.ts";
+test("impact: periods and lines with nothing are left out", () => {
+  assert.deepEqual(periodRange("2026-12-18", "month"), { key: "month", from: "2026-12-01", to: "2026-12-18", label: "December 2026" });
+  assert.equal(periodRange("2026-01-05", "lastmonth").from, "2025-12-01");
+  assert.equal(periodRange("2026-01-05", "lastmonth").to, "2025-12-31");
+  assert.equal(periodRange("2026-12-18", "week").from, "2026-12-12");
+  assert.equal(periodRange("2026-12-18", "custom", "2026-12-20", "2026-12-25").key, "month"); // future dates refused
+  assert.equal(periodRange("2026-12-18", "custom", "2026-11-01", "2026-11-30").key, "custom");
+  const zero = { services: 0, services_done: 0, service_categories: [], appointments: 0, appointments_done: 0, housing: 0, treatment: 0, income: 0, grievances_resolved: 0,
+    exits_to_housing: 0, people_helped: 0, intakes: 0, cleanouts_done: 0, tents_replaced: 0, beds_reopened: 0, wellness_checks: 0, wellness_rounds: 0, tasks_done: 0, avg_people: null, snapshot_days: 0 };
+  assert.equal(groups(zero).length, 0);
+  assert.equal(headline(zero).length, 0);
+  const g = groups({ ...zero, services_done: 4, services: 6, service_categories: [{ label: "Hygiene", n: 6 }], wellness_checks: 10 });
+  assert.deepEqual(g.map((x) => x.key), ["services", "daily"]);
+  assert.equal(g[0].lines.length, 3);
+});

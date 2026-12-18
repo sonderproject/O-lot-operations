@@ -131,3 +131,9 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 ## Serious look (owner, 2026-12-18: "font still childish… sharper pointier edges… serious tones… easy to read… I like the font Claude uses")
 - Last block in `app/globals.css` ("Serious pass") overrides the liquid glass: Claude-style free fonts, Source Serif 4 for headings and Inter for all text (`@fontsource-variable/*`, OFL); Claude's own fonts are licensed, not used. 4px cards / 3px buttons / 2px tags, solid white cards with hairlines (glass only on the top bar), neutral ink palette, darker muted text for reading, docked square tab bar, one solid dark-teal band on Today. Today cards keep their own colour as a top rule + icon; titles stay ink.
 - The org's Excel files live in SharePoint (owner, 2026-12-18); connecting and testing them comes later.
+
+## Impact + daily bed report (owner, 2026-12-18)
+- `/ops/impact` (Menu → Daily): what the team has done, to motivate and to show leadership/the city. No client demographics, no "where we're lacking". Periods: this week, this month (default), last month, last 30 days, this year, all time, or a custom range.
+- Counts come from `public.impact_counts(from, to)` (security definer, staff-only): services (by category), CM appointments, housing, treatment, income, grievances resolved, exits to housing, people helped, intakes, clean-outs done, tents replaced, beds reopened, wellness checks/rounds, tasks done (Auto ticks not counted), average people housed. Activity-log metrics start 2026-12-16.
+- Daily bed report: `bed_snapshots`, taken hourly by pg_cron (`olot-bed-snapshot`, `app_private.take_bed_snapshot()`, same rules as `lib/ops/tent-state.ts`); first snapshot 2026-12-18. Everyone sees it and exports it (`list=beds`).
+- Impact export (PDF / Excel, `list=impact`) is Admin only; both exports need a date range and are logged.
