@@ -48,7 +48,7 @@ export function buildHandoffText(h: HandoffInput): string {
   const m3 = h.missed.filter((m) => m.streak >= 3), m2 = h.missed.filter((m) => m.streak === 2);
   if (m3.length) w.push(`Missed 3+ checks in a row (needs follow-up):\n${list(m3.map((m) => `${m.tent} ${m.name} (${m.streak})`))}`);
   if (m2.length) w.push(`Missed 2 checks in a row:\n${list(m2.map((m) => `${m.tent} ${m.name}`))}`);
-  sec("WELLNESS & TENTS", w.join("\n") || "No one housed.");
+  sec("WELLNESS & BEDS", w.join("\n") || "No one housed.");
   const total = h.tasksDone.length + h.tasksOpen.length;
   sec(`TASKS (${h.tasksDone.length} of ${total} done)`, total === 0 ? "No tasks." : [
     h.tasksDone.length ? `Done:\n${list(h.tasksDone.map((t) => `✓ ${t.title} (${t.by})`))}` : "",

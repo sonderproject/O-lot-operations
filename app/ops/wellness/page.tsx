@@ -51,8 +51,8 @@ export default async function Wellness({ searchParams }: { searchParams: Promise
         <Link href={`/ops/forms/roster?site=${site}&round=${round}`} className="muted" style={{ fontSize: ".85rem" }}>Print this roster</Link>
       </section>
 
-      <FilterList rows=".wrow" groups="section.wgroup" placeholder="Search name, UID or tent" />
-      {rows.length === 0 && <p className="muted">No one is housed at this site right now. Tents are on the <Link href={`/ops/tents?site=${site}`}>Roster</Link>.</p>}
+      <FilterList rows=".wrow" groups="section.wgroup" placeholder="Search name, UID or bed" />
+      {rows.length === 0 && <p className="muted">No one is housed at this site right now. Beds are on the <Link href={`/ops/tents?site=${site}`}>Roster</Link>.</p>}
       <WellnessBoard key={`${site}-${day}-${round}`} day={day} round={round} rows={rows.map(({ t, p }) => {
         const c = done.get(p.id);
         return { pid: p.id, tent: t.code, group: tentRow(t.code), name: p.full_name, uid: p.uid, streak: streak(p.id).streak, status: (c?.status as WRow["status"]) ?? null, note: c?.note ?? "" };
@@ -62,7 +62,7 @@ export default async function Wellness({ searchParams }: { searchParams: Promise
         <ul className="checks muted" style={{ fontSize: ".9rem", marginTop: 8 }}>
           <li>Each tap saves right away with who checked and the time.</li>
           <li>&quot;Not here&quot; twice in a row flags the person (Today, Roster, Map dot). Three or more alerts Leads and Admins to follow up. &quot;Here&quot; resets it; &quot;Locked&quot; doesn&apos;t count either way.</li>
-          <li>The counts go into Today, the shift handoff for Teams, and the client&apos;s tent page.</li>
+          <li>The counts go into Today, the shift handoff for Teams, and the client&apos;s bed page.</li>
           <li>The full history (last 30 days) downloads as Excel or PDF: <Link href="/ops/export?list=wellness&format=xlsx">Excel</Link> · <Link href="/ops/export?list=wellness&format=pdf">PDF</Link>.</li>
         </ul>
       </details>

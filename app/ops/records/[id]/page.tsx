@@ -43,8 +43,8 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
         <Link className="eyebrow" href={`/ops/records?k=${r.kind}`}>‹ {def.label}</Link>
         <h1 className="page-title">{r.client_name}</h1>
         <p className="muted" style={{ margin: "4px 0 0" }}>
-          {[r.tent && `Tent ${r.tent}`, r.uid ? `UID ${r.uid}` : "No UID"].filter(Boolean).join(" · ")}
-          {p?.tent_id && p.active && <> · <Link href={`/ops/tents/${p.tent_id}`}>Open their tent</Link></>}
+          {[r.tent && `Bed ${r.tent}`, r.uid ? `UID ${r.uid}` : "No UID"].filter(Boolean).join(" · ")}
+          {p?.tent_id && p.active && <> · <Link href={`/ops/tents/${p.tent_id}`}>Open their bed</Link></>}
         </p>
       </div>
       {msg && <div className={sp.err ? "err" : "flag"}>{msg}</div>}
@@ -73,7 +73,7 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
               <div className="grid2">
                 <label>Full name<input className="input" name="client_name" defaultValue={r.client_name} maxLength={160} required /></label>
                 <label>Clarity UID<input className="input" name="uid" defaultValue={r.uid} maxLength={60} /></label>
-                <label>Tent<input className="input" name="tent" defaultValue={r.tent} maxLength={20} /></label>
+                <label>Bed<input className="input" name="tent" defaultValue={r.tent} maxLength={20} /></label>
               </div>
             )}
             <RecordFields kind={r.kind} r={r} choices={choices} staffNames={staffNames} />

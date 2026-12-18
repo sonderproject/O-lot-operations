@@ -24,7 +24,7 @@ export default function ClientPicker({ roster, defaultPid = "", rosterOnly = fal
       <input type="hidden" name="pid" value={outside ? "" : pid} />
       {picked && !outside ? (
         <div className="picked">
-          <span className="grow"><b>{picked.name}</b><span className="muted"> · {picked.tent ? `Tent ${show(picked.tent)}` : "No tent"}{picked.uid ? ` · UID ${picked.uid}` : ""}</span></span>
+          <span className="grow"><b>{picked.name}</b><span className="muted"> · {picked.tent ? `Bed ${show(picked.tent)}` : "No bed"}{picked.uid ? ` · UID ${picked.uid}` : ""}</span></span>
           <button type="button" className="btn small" onClick={() => { setPid(""); setQ(""); }}>Change</button>
         </div>
       ) : outside ? (
@@ -37,10 +37,10 @@ export default function ClientPicker({ roster, defaultPid = "", rosterOnly = fal
         </div>
       ) : (
         <>
-          <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a name, tent or UID" aria-label="Find the client" autoComplete="off" />
+          <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a name, bed or UID" aria-label="Find the client" autoComplete="off" />
           {hits.length > 0 && <div className="pick-list" role="listbox">{hits.map((p) => (
             <button type="button" key={p.id} role="option" aria-selected={false} className="pick-item" onClick={() => setPid(p.id)}>
-              <b>{p.name}</b><span className="muted">{p.tent ? `Tent ${show(p.tent)}` : "No tent"}{p.uid ? ` · UID ${p.uid}` : ""}</span>
+              <b>{p.name}</b><span className="muted">{p.tent ? `Bed ${show(p.tent)}` : "No bed"}{p.uid ? ` · UID ${p.uid}` : ""}</span>
             </button>
           ))}</div>}
           {q.trim() && hits.length === 0 && <p className="muted" style={{ margin: 0 }}>No one on the roster matches.</p>}

@@ -30,8 +30,8 @@ async function intake(site: string, fd: FormData) {
 }
 
 const MSG: Record<string, string> = {
-  tent: "Pick a tent.", name: "Enter the person's full name.", uid: "That UID is already on someone in a tent.",
-  taken: "That tent isn't ready any more. Pick another one.", save: "Couldn't save. Try again.",
+  tent: "Pick a bed.", name: "Enter the person's full name.", uid: "That UID is already on someone in a bed.",
+  taken: "That bed isn't ready any more. Pick another one.", save: "Couldn't save. Try again.",
 };
 
 export default async function NewIntake({ searchParams }: { searchParams: Promise<{ site?: string; err?: string }> }) {
@@ -55,21 +55,21 @@ export default async function NewIntake({ searchParams }: { searchParams: Promis
       </div>
       {ready.length === 0 ? (
         <section className="card stack">
-          <b>No tents are ready for intake at this site.</b>
-          <span className="muted">Tents waiting on a clean-out or replacement show on <Link href={`/ops/tents?site=${site}&show=cleanout`}>Roster</Link>. A Lead or Admin marks them done.</span>
+          <b>No beds are ready for intake at this site.</b>
+          <span className="muted">Beds waiting on a tent clean-out or replacement show on <Link href={`/ops/tents?site=${site}&show=cleanout`}>Roster</Link>. A Lead or Admin marks them done.</span>
         </section>
       ) : (
         <form action={intake.bind(null, site)} className="card stack">
-          <label>Tent ({ready.length} ready)
+          <label>Bed ({ready.length} ready)
             <select className="input" name="tent" required defaultValue="">
-              <option value="" disabled>Pick a tent</option>
+              <option value="" disabled>Pick a bed</option>
               {ready.map((t) => <option key={t.id} value={t.id}>{t.code}</option>)}
             </select>
           </label>
           <label>Full name<input className="input" name="full_name" maxLength={120} required autoComplete="off" /></label>
           <label>Clarity UID<input className="input" name="uid" maxLength={40} autoComplete="off" /></label>
           <button className="btn primary">Move in</button>
-          <p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>Only tents that are open, empty and not waiting on a clean-out or replacement are listed. Other details go in Records.</p>
+          <p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>Only beds that are open, empty and not waiting on a tent clean-out or replacement are listed. Other details go in Records.</p>
         </form>
       )}
     </>

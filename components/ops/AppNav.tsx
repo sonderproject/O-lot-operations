@@ -3,13 +3,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Home, CalendarDays, CalendarRange, LayoutGrid, MessageSquareText, Users, ScrollText, Package, Tent, HeartPulse, Printer, ListChecks, FolderOpen, Map as MapIcon, Menu, X, Search, Plus, LogOut, ShieldCheck, LifeBuoy } from "lucide-react";
+import { Home, CalendarDays, CalendarRange, LayoutGrid, MessageSquareText, Users, ScrollText, Package, BedDouble, HeartPulse, Printer, ListChecks, FolderOpen, Map as MapIcon, Menu, X, Search, Plus, LogOut, ShieldCheck, LifeBuoy, BookOpen } from "lucide-react";
 import { AREA_LABEL, NAV, activeKey, groupsFor, quickAdd, tabsFor, type NavKey, type NavWho } from "@/lib/ops/nav";
 import { searchIndex, type SearchHit } from "@/lib/ops/nav-actions";
 
 const ICON: Record<NavKey, typeof Home> = {
-  today: Home, tasks: ListChecks, posts: LayoutGrid, handoff: MessageSquareText, wellness: HeartPulse, tents: Tent, map: MapIcon,
-  supplies: Package, records: FolderOpen, forms: Printer, schedule: CalendarDays, coverage: CalendarRange, team: Users, activity: ScrollText, admin: ShieldCheck, resources: LifeBuoy,
+  today: Home, tasks: ListChecks, posts: LayoutGrid, handoff: MessageSquareText, wellness: HeartPulse, tents: BedDouble, map: MapIcon,
+  supplies: Package, records: FolderOpen, forms: Printer, schedule: CalendarDays, coverage: CalendarRange, team: Users, activity: ScrollText, admin: ShieldCheck, resources: LifeBuoy, guide: BookOpen,
 };
 
 /**
@@ -62,7 +62,7 @@ export default function AppNav({ who, pending, signOut }: { who: NavWho; pending
           <Menu size={16} />Menu{!tabs.includes("handoff") && pending > 0 && <span className="badge">{pending}</span>}
         </button>
       </nav>
-      <button type="button" className="iconbtn" aria-label="Search tents and clients" onClick={() => openMenu(true)}><Search size={18} /></button>
+      <button type="button" className="iconbtn" aria-label="Search beds and clients" onClick={() => openMenu(true)}><Search size={18} /></button>
 
       {mounted && createPortal(<>
       {/* At page level: the blurred top bar would otherwise pin these inside itself. */}
@@ -80,7 +80,7 @@ export default function AppNav({ who, pending, signOut }: { who: NavWho; pending
           <div className="sheet" role="dialog" aria-modal="true" aria-label="Menu" onClick={(e) => { e.stopPropagation(); if ((e.target as HTMLElement).closest("a")) setOpen(false); }}>
             <div className="menu-head">
               <label className="sheet-search"><Search size={18} />
-                <input ref={input} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a tent, client or page" aria-label="Find a tent, client or page" autoComplete="off" />
+                <input ref={input} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a bed, client or page" aria-label="Find a bed, client or page" autoComplete="off" />
               </label>
               <button type="button" className="iconbtn" aria-label="Close menu" onClick={() => setOpen(false)}><X size={20} /></button>
             </div>

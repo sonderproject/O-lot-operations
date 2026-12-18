@@ -146,12 +146,12 @@ import { clarityNote, readRecordForm, exportRows, usDate } from "../lib/ops/reco
 test("Clarity note: service in the Post Reference Matrix style", () => {
   const n = clarityNote({ id: "x", kind: "service", participant_id: null, client_name: "Pat Doe", uid: "AB12CD34E", tent: "C4", day: "2026-12-16",
     status: "Provided", fields: { category: "Basic Needs / Hygiene / Food", item: "Issued 1 razor, toothbrush", contact: "In-Person" }, note: "" });
-  assert.equal(n, "12/16/2026 · Basic Needs / Hygiene / Food\nIssued 1 razor, toothbrush for Pat Doe (Clarity UID AB12CD34E), tent C4 (in-person).\nStatus: Provided.");
+  assert.equal(n, "12/16/2026 · Basic Needs / Hygiene / Food\nIssued 1 razor, toothbrush for Pat Doe (Clarity UID AB12CD34E), bed C4 (in-person).\nStatus: Provided.");
 });
 
 test("Clarity note: exit and suspension", () => {
   assert.match(clarityNote({ id: "x", kind: "exit", participant_id: null, client_name: "Pat Doe", uid: "", tent: "V-A2", day: "2026-12-01", status: "", fields: { reason: "Housing PSH" }, note: "" }),
-    /^12\/1\/2026 · Program exit\nPat Doe, tent V-A2 exited: Housing PSH\.$/);
+    /^12\/1\/2026 · Program exit\nPat Doe, bed V-A2 exited: Housing PSH\.$/);
   assert.match(clarityNote({ id: "x", kind: "suspension", participant_id: null, client_name: "Pat Doe", uid: "1", tent: "", day: "2026-11-01", status: "Active", fields: { end_on: "2026-12-01" }, note: "" }),
     /suspended from 11\/1\/2026 to 12\/1\/2026\.\nStatus: Active\.$/);
 });
@@ -192,7 +192,7 @@ test("tent counts add up per site", () => {
   assert.deepEqual(tentCounts(tents, (i) => people[i]), { total: 5, ready: 1, occupied: 2, offline: 2, cleanout: 1, replacement: 1, people: 3 });
 });
 
-import { sheetLayout, toSheetRow, fromSheetRow } from "../lib/ops/excel-map.ts";
+import { sheetLayout, toSheetRow, fromSheetRow, rowKey } from "../lib/ops/excel-map.ts";
 
 test("Excel sync: a tracker row goes to the sheet and comes back the same", () => {
   const r = { id: "11111111-2222-3333-4444-555555555555", kind: "appointment" as const, participant_id: null, client_name: "Pat Doe", uid: "AB12CD34E", tent: "C4", day: "2026-12-16",
@@ -200,8 +200,9 @@ test("Excel sync: a tracker row goes to the sheet and comes back the same", () =
   const { headers } = sheetLayout("appointment");
   const row = toSheetRow("appointment", r);
   assert.equal(headers.length, row.length);
-  assert.equal(row[headers.indexOf("App ID")], r.id);
-  const back = fromSheetRow("appointment", headers, row);
+  assert.ok(!headers.includes("App ID") && !headers.includes("Last changed"), "no helper columns in the sheet");
+  assert.equal(rowKey("appointment", headers, row), rowKey("appointment", [...headers].reverse(), [...row].reverse()));
+  const back = fromSheetRow("appointment", headers, row, "2026-12-17T10:00:00Z", r.id);
   assert.equal(back.app_id, r.id);
   assert.equal(back.day, "2026-12-16");
   assert.equal(back.modified_at, "2026-12-17T10:00:00Z");

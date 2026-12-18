@@ -102,12 +102,12 @@ async function saveTent(tentId: string, fd: FormData) {
 }
 
 const MSG: Record<string, string> = {
-  "err=name": "Enter the person's full name.", "err=uid": "That UID is already on someone in a tent.", "err=save": "Couldn't save. Try again.",
-  "err=offline": "This tent is offline. Open it first.", "err=move": "Pick a tent that's open and not flagged for clean-out or replacement.",
-  "err=notready": "This tent needs a clean-out or replacement first. A Lead or Admin marks it done.", "err=flaglead": "A Lead or Admin marks clean-outs and replacements done.",
-  "ok=flagged": "Flagged. It shows on Today, Roster and the map.", "ok=cleared": "Marked done.", "err=occupied": "Move or exit the people in this tent first.",
-  "ok=in": "Moved in.", "ok=saved": "Saved.", "ok=moved": "Moved to this tent.", "ok=exited": "Exited. They're off the roster.",
-  "ok=reviewed": "Marked as reviewed. The alert clears until they miss again.", "ok=tent": "Tent saved.", "ok=animals": "Animal count saved.",
+  "err=name": "Enter the person's full name.", "err=uid": "That UID is already on someone in a bed.", "err=save": "Couldn't save. Try again.",
+  "err=offline": "This bed is offline. Open it first.", "err=move": "Pick a bed that's open and whose tent isn't flagged for clean-out or replacement.",
+  "err=notready": "This bed's tent needs a clean-out or replacement first. A Lead or Admin marks it done.", "err=flaglead": "A Lead or Admin marks clean-outs and replacements done.",
+  "ok=flagged": "Flagged. It shows on Today, Roster and the map.", "ok=cleared": "Marked done.", "err=occupied": "Move or exit the people in this bed first.",
+  "ok=in": "Moved in.", "ok=saved": "Saved.", "ok=moved": "Moved to this bed.", "ok=exited": "Exited. They're off the roster.",
+  "ok=reviewed": "Marked as reviewed. The alert clears until they miss again.", "ok=tent": "Saved.", "ok=animals": "Animal count saved.",
 };
 
 export default async function TentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ err?: string; ok?: string }> }) {
@@ -144,7 +144,7 @@ export default async function TentPage({ params, searchParams }: { params: Promi
     <>
       <div>
         <Link className="eyebrow" href={`/ops/tents?site=${tent.site_code}`}>‹ {site?.name ?? tent.site_code} roster</Link>
-        <h1 className="page-title">Tent {tent.code} {tent.status === "offline" && <span className="tag">Offline</span>}
+        <h1 className="page-title">Bed {tent.code} {tent.status === "offline" && <span className="tag">Offline</span>}
           {tent.needs_cleanout && <span className="tag warn" style={{ marginLeft: 6 }}>Needs clean-out</span>}
           {tent.needs_replacement && <span className="tag warn" style={{ marginLeft: 6 }}>Needs replacement</span>}</h1>
       </div>
@@ -196,10 +196,10 @@ export default async function TentPage({ params, searchParams }: { params: Promi
                   <input className="input" name="uid" defaultValue={p.uid} maxLength={40} placeholder="Clarity UID" aria-label="Clarity UID" />
                   <button className="btn small">Save</button>
                 </form></details>
-              <details><summary>Move to another tent</summary>
+              <details><summary>Move to another bed</summary>
                 <form action={move.bind(null, tent.id, p.id)} className="row" style={{ marginTop: 8 }}>
-                  <select className="input grow" name="to" required aria-label="Move to tent">
-                    <option value="">Pick a tent</option>
+                  <select className="input grow" name="to" required aria-label="Move to bed">
+                    <option value="">Pick a bed</option>
                     {targets.map((t) => { const n = inTent.get(t.id)?.length ?? 0; return <option key={t.id} value={t.id}>{t.code}{n ? ` (${n} in it)` : " (vacant)"}</option>; })}
                   </select>
                   <button className="btn small">Move</button>
@@ -216,7 +216,7 @@ export default async function TentPage({ params, searchParams }: { params: Promi
         );
       })}
 
-      {tent.status === "open" && ps.length === 0 && flagged && <p className="muted">This tent takes a move-in once its clean-out or replacement is marked done.</p>}
+      {tent.status === "open" && ps.length === 0 && flagged && <p className="muted">This bed takes a move-in once the tent clean-out or replacement is marked done.</p>}
       {tent.status === "open" && ps.length === 0 && !flagged && <section className="card stack">
         <h2 className="section-title">Move someone in</h2>
         <form action={intake.bind(null, tent.id)} className="stack">
@@ -224,7 +224,7 @@ export default async function TentPage({ params, searchParams }: { params: Promi
           <input className="input" name="uid" maxLength={40} placeholder="Clarity UID" aria-label="Clarity UID" autoComplete="off" />
           <button className="btn primary">Move in</button>
         </form>
-        <p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>Name, tent and UID here. Other details go in Records.</p>
+        <p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>Name, bed and UID here. Other details go in Records.</p>
       </section>}
 
       <section className="card stack">
@@ -240,7 +240,7 @@ export default async function TentPage({ params, searchParams }: { params: Promi
       </section>
 
       <section className="card stack">
-        <h2 className="section-title">Animals in this tent</h2>
+        <h2 className="section-title">Animals at this bed</h2>
         <form action={setAnimals.bind(null, tent.id)} className="row">
           <input className="input" style={{ width: 90 }} type="number" name="animals" min={0} max={20} defaultValue={tent.animals ?? 0} aria-label="Number of animals" />
           <button className="btn small">Save</button>
@@ -248,13 +248,13 @@ export default async function TentPage({ params, searchParams }: { params: Promi
       </section>
 
       {lead && <section className="card stack">
-        <h2 className="section-title">Tent</h2>
+        <h2 className="section-title">Bed status and tent note</h2>
         <form action={saveTent.bind(null, tent.id)} className="stack">
-          <select className="input" name="status" defaultValue={tent.status} aria-label="Tent status">
+          <select className="input" name="status" defaultValue={tent.status} aria-label="Bed status">
             <option value="open">Open</option><option value="offline">Offline (can&apos;t be used)</option>
           </select>
           <input className="input" name="note" defaultValue={tent.note} maxLength={200} placeholder="Tent note, e.g. torn rain fly" aria-label="Tent note" />
-          <button className="btn small">Save tent</button>
+          <button className="btn small">Save</button>
         </form>
       </section>}
     </>

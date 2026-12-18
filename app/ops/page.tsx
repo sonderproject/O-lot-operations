@@ -13,7 +13,7 @@ import TickForm from "@/components/ops/TickForm";
 import SkyHero from "@/components/ops/SkyHero";
 import SectionHead from "@/components/ui/SectionHead";
 import Avatar from "@/components/ui/Avatar";
-import { BellRing, CalendarDays, FileWarning, History, ListChecks, MapPin, Tent, Users } from "lucide-react";
+import { BellRing, CalendarDays, FileWarning, History, ListChecks, MapPin, BedDouble, Users } from "lucide-react";
 import { toggleDone } from "@/lib/ops/task-actions";
 import { resolveNotice } from "@/lib/ops/notice-actions";
 import { ROUND_SHORT, currentRound, needsEscalation } from "@/lib/ops/wellness";
@@ -96,8 +96,8 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const stamp = Date.now();
   // Since your last shift: roster changes and new tent flags since this person was last on.
   const news = ((changes ?? []) as Change[]).flatMap((c) => {
-    if (c.action === "flag") return [{ at: c.at, cls: "late", text: `Tent ${tentCode.get(c.tent!) ?? "?"} flagged: ${c.cleanout ? "needs clean-out" : "needs replacing"}` }];
-    if (c.action === "INSERT") return [{ at: c.at, cls: "ok", text: `New intake · ${c.full_name}${c.new_tent ? ` · Tent ${tentCode.get(c.new_tent) ?? "?"}` : ""}` }];
+    if (c.action === "flag") return [{ at: c.at, cls: "late", text: `Bed ${tentCode.get(c.tent!) ?? "?"}: tent ${c.cleanout ? "needs clean-out" : "needs replacing"}` }];
+    if (c.action === "INSERT") return [{ at: c.at, cls: "ok", text: `New intake · ${c.full_name}${c.new_tent ? ` · Bed ${tentCode.get(c.new_tent) ?? "?"}` : ""}` }];
     if (c.action === "UPDATE" && c.was_active && c.is_active === false) return [{ at: c.at, cls: "warn", text: `Exited · ${c.full_name}` }];
     if (c.action === "UPDATE" && c.is_active && c.old_tent !== c.new_tent && c.new_tent) return [{ at: c.at, cls: "soon", text: `Moved · ${c.full_name} · ${c.old_tent ? `${tentCode.get(c.old_tent) ?? "?"} → ` : ""}${tentCode.get(c.new_tent) ?? "?"}` }];
     return [];
@@ -115,7 +115,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       <SkyHero minutes={clock.minutes} eyebrow={dayLabel(now.day, { weekday: "long", month: "long", day: "numeric" })}
         title={`${greet}${firstName ? `, ${firstName}` : ""}`}
         sub={<>{SHIFT_LABEL[now.shift]}{type && <> · {timeLabel(type.starts)}–{timeLabel(type.ends)}</>}</>}>
-        <Link href="/ops/tents" className="sky-stat"><b>{readyTents}</b><span>tents ready</span></Link>
+        <Link href="/ops/tents" className="sky-stat"><b>{readyTents}</b><span>beds ready</span></Link>
         <Link href="/ops/tents" className="sky-stat"><b>{housed.length}</b><span>housed</span></Link>
         <Link href="/ops/wellness" className="sky-stat"><b>{housed.filter((p) => checkedNow.has(p.id)).length}<small>/{housed.length}</small></b><span>{ROUND_SHORT[round].toLowerCase()} check</span></Link>
         <Link href="/ops/tasks" className="sky-stat"><b>{nowTasks.length}</b><span>tasks due</span></Link>
@@ -167,7 +167,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           const due = dueTag(n.due_on!);
           return (
             <div key={n.id} className="li row">
-              <span className="grow"><b>{n.title}</b><br /><span className="muted" style={{ fontSize: ".85rem" }}>{p?.tent_id ? `Tent ${tentCode.get(p.tent_id) ?? "?"} · ` : ""}{p?.full_name ?? "Client"}</span></span>
+              <span className="grow"><b>{n.title}</b><br /><span className="muted" style={{ fontSize: ".85rem" }}>{p?.tent_id ? `Bed ${tentCode.get(p.tent_id) ?? "?"} · ` : ""}{p?.full_name ?? "Client"}</span></span>
               <span className={`tag ${due.cls}`}>{due.text}</span>
               <form action={resolveNotice.bind(null, n.id)}><button className="btn small">Done</button></form>
             </div>
@@ -184,7 +184,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       </section>}
 
       <section className="card stack tone tone-forest">
-        <SectionHead icon={Tent} tone="forest" title="Tents"><Link className="btn primary small" href="/ops/tents/intake">New intake</Link></SectionHead>
+        <SectionHead icon={BedDouble} tone="forest" title="Beds"><Link className="btn primary small" href="/ops/tents/intake">New intake</Link></SectionHead>
         {sites.filter((s) => s.active).map((s) => {
           const ts = tentData.tents.filter((t) => t.site_code === s.code);
           if (!ts.length) return null;

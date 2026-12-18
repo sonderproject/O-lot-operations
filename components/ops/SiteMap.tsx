@@ -122,7 +122,7 @@ export default function SiteMap({ cells, info, sheet, date }: { cells: MapCell[]
                 <div className="xno" style={{ ...at(x, y, sheet.col, sheet.label), fontSize: px(7.8) }}>{nums.get(code)}</div>
                 <button type="button" className={`xcell s-${s}${sel === code ? " sel" : ""}`}
                   style={{ ...at(x + gap, y + sheet.label + gap * 0.5, sheet.col - gap * 2, sheet.tent - gap * 1.5), borderRadius: px(4.5) }}
-                  onClick={() => setSel(sel === code ? null : code)} aria-label={`Tent ${code}, ${s === "none" ? "not in the app" : LABEL[s]}`} aria-pressed={sel === code}>
+                  onClick={() => setSel(sel === code ? null : code)} aria-label={`Bed ${code}, ${s === "none" ? "not in the app" : LABEL[s]}`} aria-pressed={sel === code}>
                   <b>{code.replace(/^V-/, "")}</b>
                   {body(code)}
                   {s === "occupied" && (t?.needs_cleanout || t?.needs_replacement) && <i className="xwork" title="Needs clean-out or replacement"><Wrench size={icon(6.5)} strokeWidth={3} aria-hidden /></i>}
@@ -145,10 +145,10 @@ export default function SiteMap({ cells, info, sheet, date }: { cells: MapCell[]
       {sel && (
         <div className="card mappop" role="status">
           <div className="row">
-            <b className="grow">Tent {sel}</b>
+            <b className="grow">Bed {sel}</b>
             <button type="button" className="btn small" onClick={() => setSel(null)}>Close</button>
           </div>
-          {!cur && <span className="muted">This tent isn&apos;t in the app.</span>}
+          {!cur && <span className="muted">This bed isn&apos;t in the app.</span>}
           {cur && (
             <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
               <span className={`tag${stateOf(sel) === "ready" ? " ok" : ""}`}>{LABEL[stateOf(sel) as TentState]}</span>
@@ -160,7 +160,7 @@ export default function SiteMap({ cells, info, sheet, date }: { cells: MapCell[]
           {cur?.people.map((p) => (
             <div key={p.name + p.uid}>{p.name} <span className="muted">· {p.uid || "No UID"}</span>{p.streak >= 2 && <span className={`tag ${p.streak >= 3 ? "urgent" : "warn"}`} style={{ marginLeft: 6 }}>{p.streak} missed</span>}</div>
           ))}
-          {cur && <Link className="btn small" href={`/ops/tents/${cur.id}`}>Open tent</Link>}
+          {cur && <Link className="btn small" href={`/ops/tents/${cur.id}`}>Open bed</Link>}
         </div>
       )}
     </div>

@@ -62,10 +62,10 @@ export default async function Tents({ searchParams }: { searchParams: Promise<{ 
         <ExportLinks list="roster" label="Export roster" />
       </section>
 
-      <FilterList rows=".tentli" placeholder="Search tent, name or UID" />
+      <FilterList rows=".tentli" placeholder="Search bed, name or UID" />
       <div className="legend" style={{ justifyContent: "flex-start" }}><span><i className="sw hl-offline" /> Offline</span><span><i className="sw hl-cleanout" /> Needs clean-out</span></div>
       <section className="card list">
-        {list.length === 0 && <p className="muted">No tents match.</p>}
+        {list.length === 0 && <p className="muted">No beds match.</p>}
         {list.map((t) => {
           const ps = inTent.get(t.id) ?? [];
           return (
@@ -88,7 +88,7 @@ export default async function Tents({ searchParams }: { searchParams: Promise<{ 
           );
         })}
       </section>
-      {me.role !== "admin" && <p className="muted" style={{ fontSize: ".85rem" }}>Anyone can move people in, move them to another tent or fix a name or UID. Exits are done by an Admin.</p>}
+      {me.role !== "admin" && <p className="muted" style={{ fontSize: ".85rem" }}>Anyone can move people in, move them to another bed or fix a name or UID. Exits are done by an Admin.</p>}
     </>
   );
 }

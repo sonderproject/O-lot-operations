@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
  * visible text. Groups (`groups` selector) with no matching row hide too. Filtering happens on
  * the phone, so names never go into a URL.
  */
-export default function FilterList({ target = "", rows = "[data-q]", groups, placeholder = "Search name, UID or tent" }: { target?: string; rows?: string; groups?: string; placeholder?: string }) {
+export default function FilterList({ target = "", rows = "[data-q]", groups, placeholder = "Search name, UID or bed" }: { target?: string; rows?: string; groups?: string; placeholder?: string }) {
   const [q, setQ] = useState("");
   const [shown, setShown] = useState<number | null>(null);
   useEffect(() => {

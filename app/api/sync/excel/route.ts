@@ -8,7 +8,9 @@ import { KINDS, type Kind } from "@/lib/ops/records";
 // connector posts rows edited in one tracker sheet. Off until EXCEL_SYNC_SECRET (32+ characters)
 // and the server key are set in Vercel. Every call is signed: header x-olot-timestamp (unix
 // seconds, within 5 minutes) and x-olot-signature = hex HMAC-SHA256 of "<timestamp>.<body>".
-// Body: { "kind": "service", "headers": [...sheet headers], "rows": [{ "values": [...], "modified_at": "..." }] }
+// Body: { "kind": "service", "headers": [...sheet headers], "rows": [{ "values": [...], "modified_at": "...", "app_id": "..." }] }
+// The sheets never get extra columns (owner, 2026-12-18): app_id is the connector's own link for a row
+// it already knows (matched by rowKey in lib/ops/excel-map.ts); rows without one are new entries.
 export const dynamic = "force-dynamic";
 
 const MAX_BYTES = 2_000_000;
@@ -31,9 +33,9 @@ export async function POST(req: Request) {
   const kind = KINDS.find((k) => k.kind === msg.kind)?.kind as Kind | undefined;
   if (!kind || !Array.isArray(msg.headers) || !Array.isArray(msg.rows) || msg.rows.length > MAX_ROWS) return NextResponse.json({ error: "Bad request" }, { status: 400 });
   const headers = msg.headers.map(String);
-  const rows = (msg.rows as { values?: unknown[]; modified_at?: string }[])
+  const rows = (msg.rows as { values?: unknown[]; modified_at?: string; app_id?: string }[])
     .filter((r) => Array.isArray(r?.values))
-    .map((r) => fromSheetRow(kind, headers, r.values!, typeof r.modified_at === "string" ? r.modified_at : null));
+    .map((r) => fromSheetRow(kind, headers, r.values!, typeof r.modified_at === "string" ? r.modified_at : null, typeof r.app_id === "string" ? r.app_id : null));
 
   const { data, error } = await adminClient().rpc("excel_apply", { p_kind: kind, p_rows: rows });
   if (error) return NextResponse.json({ error: "Could not apply" }, { status: 500 });

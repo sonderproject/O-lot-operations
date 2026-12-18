@@ -8,7 +8,7 @@ export default function TentSummary({ site, c, name }: { site: string; c: TentCo
     <div className="stack" style={{ gap: 8 }}>
       <Link href={to("vacant")} className="avail" style={{ color: "inherit" }}>
         {name && <span className="muted" style={{ fontSize: ".85rem" }}>{name}</span>}
-        <span><b>{c.ready}</b> of {c.total} tents available</span>
+        <span><b>{c.ready}</b> of {c.total} beds available</span>
       </Link>
       <div className="stats">
         <Link href={to()}><b>{c.occupied}</b><span>occupied</span></Link>

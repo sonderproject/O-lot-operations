@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase/server";
 
 const TABLE: Record<string, string> = {
   profiles: "Login", choices: "Dropdown choice", invites: "Invite", sites: "Site", shift_types: "Shift settings", staff: "Staff", staff_patterns: "Weekly schedule",
-  coverage_events: "Coverage", posts: "Post", post_assignments: "Post assignment", shift_notes: "Coverage note", handoffs: "Handoff", supplies: "Supply", tents: "Tent", participants: "Participant", wellness_checks: "Wellness check", tasks: "Task", task_done: "Task check-off", task_comments: "Task comment", records: "Record", files: "File",
+  coverage_events: "Coverage", posts: "Post", post_assignments: "Post assignment", shift_notes: "Coverage note", handoffs: "Handoff", supplies: "Supply", tents: "Bed", guide_sections: "Team Guide section", guide_items: "Team Guide entry", directory_items: "Resource entry", directory_sections: "Resource section", participants: "Participant", wellness_checks: "Wellness check", tasks: "Task", task_done: "Task check-off", task_comments: "Task comment", records: "Record", files: "File",
 };
 const ACTION: Record<string, string> = { insert: "added", update: "changed", delete: "removed" };
 

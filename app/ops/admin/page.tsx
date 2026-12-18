@@ -172,13 +172,13 @@ export default async function AdminPanel({ searchParams }: { searchParams: Promi
             return (
               <div key={n.id} className="li row">
                 <span className="grow"><b>{n.title}</b>{n.category === "tos" && <span className="tag late" style={{ marginLeft: 6 }}>TOS</span>}<br />
-                  <span className="muted" style={{ fontSize: ".85rem" }}>{p?.tent_id ? `Tent ${tentCode.get(p.tent_id) ?? "?"} · ` : ""}{p?.full_name ?? "Client"} · served {dayLabel(n.served_on)} by {who.get(n.served_by ?? "") ?? "someone"}{n.due_on ? ` · due ${dayLabel(n.due_on)}` : ""}</span></span>
+                  <span className="muted" style={{ fontSize: ".85rem" }}>{p?.tent_id ? `Bed ${tentCode.get(p.tent_id) ?? "?"} · ` : ""}{p?.full_name ?? "Client"} · served {dayLabel(n.served_on)} by {who.get(n.served_by ?? "") ?? "someone"}{n.due_on ? ` · due ${dayLabel(n.due_on)}` : ""}</span></span>
                 <span className={`tag ${n.resolved_at ? "ok" : n.due_on ? "soon" : ""}`}>{n.resolved_at ? "Done" : n.due_on ? "Open" : "Served"}</span>
                 {n.file_id && <a className="btn small" href={`/ops/files/${n.file_id}?for=print`} target="_blank" rel="noopener">Copy</a>}
               </div>
             );
           })}
-          {!(serves ?? []).length && <p className="muted" style={{ margin: 0 }}>None yet. Each filled notice shows here and on the client&apos;s tent page.</p>}
+          {!(serves ?? []).length && <p className="muted" style={{ margin: 0 }}>None yet. Each filled notice shows here and on the client&apos;s bed page.</p>}
         </div>
       </section>
 

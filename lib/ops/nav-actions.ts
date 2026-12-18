@@ -21,10 +21,10 @@ export async function searchIndex(): Promise<SearchHit[]> {
   const tent = new Map((tents ?? []).map((t) => [t.id, t]));
   const show = (code: string) => code.replace(/^V-/, "");
   return [
-    ...(tents ?? []).map((t) => ({ kind: "tent" as const, label: `Tent ${show(t.code)}`, sub: siteName.get(t.site_code) ?? t.site_code, href: `/ops/tents/${t.id}` })),
+    ...(tents ?? []).map((t) => ({ kind: "tent" as const, label: `Bed ${show(t.code)}`, sub: siteName.get(t.site_code) ?? t.site_code, href: `/ops/tents/${t.id}` })),
     ...(people ?? []).map((p) => {
       const t = p.tent_id ? tent.get(p.tent_id) : null;
-      return { kind: "client" as const, label: p.full_name, sub: [t ? `Tent ${show(t.code)}` : "No tent", p.uid ? `UID ${p.uid}` : ""].filter(Boolean).join(" · "), href: t ? `/ops/tents/${t.id}` : "/ops/tents" };
+      return { kind: "client" as const, label: p.full_name, sub: [t ? `Bed ${show(t.code)}` : "No bed", p.uid ? `UID ${p.uid}` : ""].filter(Boolean).join(" · "), href: t ? `/ops/tents/${t.id}` : "/ops/tents" };
     }),
   ];
 }

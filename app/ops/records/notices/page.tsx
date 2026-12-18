@@ -21,7 +21,7 @@ export default async function NoticesServed() {
   return (
     <>
       <div><Link href="/ops/records" className="muted">‹ Records</Link><h1 className="page-title">Notices served</h1></div>
-      <FilterList rows=".li" placeholder="Search notice, name, tent or UID" />
+      <FilterList rows=".li" placeholder="Search notice, name, bed or UID" />
       <section className="card list">
         {(rows ?? []).map((n) => {
           const p = (Array.isArray(n.participants) ? n.participants[0] : n.participants) as { full_name: string; uid: string | null; tent_id: string | null } | null;
@@ -30,7 +30,7 @@ export default async function NoticesServed() {
             <div key={n.id} className="li" data-q={`${n.title} ${p?.full_name ?? ""} ${p?.uid ?? ""} ${code.get(p?.tent_id ?? "") ?? ""}`}>
               <div className="row"><b className="grow">{n.title}</b>{n.category === "tos" && <span className="tag late">TOS</span>}
                 <span className={`tag ${n.resolved_at ? "ok" : late ? "urgent" : n.due_on ? "soon" : ""}`}>{n.resolved_at ? "Done" : late ? "Late" : n.due_on ? `Due ${dayLabel(n.due_on)}` : "Served"}</span></div>
-              <div className="muted" style={{ fontSize: ".85rem" }}>{p?.full_name ?? "Client"}{p?.tent_id ? ` · Tent ${code.get(p.tent_id) ?? "?"}` : ""}{p?.uid ? ` · UID ${p.uid}` : ""} · served {dayLabel(n.served_on)} by {who.get(n.served_by ?? "") ?? "someone"}</div>
+              <div className="muted" style={{ fontSize: ".85rem" }}>{p?.full_name ?? "Client"}{p?.tent_id ? ` · Bed ${code.get(p.tent_id) ?? "?"}` : ""}{p?.uid ? ` · UID ${p.uid}` : ""} · served {dayLabel(n.served_on)} by {who.get(n.served_by ?? "") ?? "someone"}</div>
               <div className="row" style={{ gap: 8 }}>
                 {n.file_id && <a className="btn small" href={`/ops/files/${n.file_id}?for=print`} target="_blank" rel="noopener">Open copy</a>}
                 {!n.resolved_at && n.due_on && <form action={resolveNotice.bind(null, n.id)}><button className="btn small">Mark done</button></form>}

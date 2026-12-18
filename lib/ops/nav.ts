@@ -2,7 +2,7 @@
 // everything else sits in the Menu, grouped. One list drives the phone tab bar, the Menu
 // sheet and the computer top bar, so they never disagree.
 
-export type NavKey = "today" | "tasks" | "posts" | "handoff" | "wellness" | "tents" | "map" | "supplies" | "records" | "forms" | "schedule" | "coverage" | "team" | "activity" | "admin" | "resources";
+export type NavKey = "today" | "tasks" | "posts" | "handoff" | "wellness" | "tents" | "map" | "supplies" | "records" | "forms" | "schedule" | "coverage" | "team" | "activity" | "admin" | "resources" | "guide";
 export type NavArea = "daily" | "shelter" | "clients" | "staff" | "admin";
 export type NavItem = { key: NavKey; href: string; label: string; area: NavArea; hint: string };
 export type NavWho = { admin: boolean; lead: boolean; position: "shelter_staff" | "case_manager" | null };
@@ -13,8 +13,8 @@ export const NAV: Record<NavKey, NavItem> = {
   posts: { key: "posts", href: "/ops/posts", label: "Posts", area: "daily", hint: "Who is on which post this shift" },
   handoff: { key: "handoff", href: "/ops/handoff", label: "Handoff", area: "daily", hint: "Write the shift handoff for Teams" },
   wellness: { key: "wellness", href: "/ops/wellness", label: "Wellness", area: "shelter", hint: "Check on every client: Here, Not here or Locked" },
-  tents: { key: "tents", href: "/ops/tents", label: "Roster", area: "shelter", hint: "Every tent and who lives there" },
-  map: { key: "map", href: "/ops/tents/map", label: "Map", area: "shelter", hint: "Site map. Tap a tent to see who is in it" },
+  tents: { key: "tents", href: "/ops/tents", label: "Roster", area: "shelter", hint: "Every bed and who is in it" },
+  map: { key: "map", href: "/ops/tents/map", label: "Map", area: "shelter", hint: "Site map. Tap a bed to see who is in it" },
   supplies: { key: "supplies", href: "/ops/supplies", label: "Supplies", area: "shelter", hint: "Count what is on hand" },
   records: { key: "records", href: "/ops/records", label: "Records", area: "clients", hint: "Services, appointments, housing and other trackers" },
   forms: { key: "forms", href: "/ops/forms", label: "Forms", area: "clients", hint: "Print forms, notices and the wellness roster" },
@@ -24,6 +24,7 @@ export const NAV: Record<NavKey, NavItem> = {
   activity: { key: "activity", href: "/ops/activity", label: "Activity", area: "admin", hint: "Who changed what, and every export" },
   admin: { key: "admin", href: "/ops/admin", label: "Admin panel", area: "admin", hint: "Documents, notices, tasks and accounts" },
   resources: { key: "resources", href: "/ops/resources", label: "Resources", area: "clients", hint: "Where to refer a client for a need" },
+  guide: { key: "guide", href: "/ops/guide", label: "Team Guide", area: "staff", hint: "Expectations, rules and what to keep in mind" },
 };
 
 /** The four tabs one tap away on a phone. Leads use the operations tabs (assumption). */
@@ -39,7 +40,7 @@ export function groupsFor(w: NavWho): { title: string; items: NavKey[] }[] {
     { title: "Daily", items: ["today", "tasks", "posts", ...(w.lead || w.admin ? ["handoff" as const] : [])] },
     { title: "Shelter", items: ["wellness", "tents", "map", "supplies"] },
     { title: "Clients", items: ["records", "resources", "forms"] },
-    { title: "Staff", items: ["schedule", "coverage"] },
+    { title: "Staff", items: ["guide", "schedule", "coverage"] },
   ];
   if (w.admin) g.push({ title: "Admin", items: ["admin", "team", "activity"] });
   return g;

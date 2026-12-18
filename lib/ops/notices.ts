@@ -6,7 +6,7 @@ export type FieldKey = "name" | "tent" | "uid" | "site" | "date" | "due" | "staf
 export type NoticeField = { k: FieldKey; label?: string; page: number; x: number; y: number; size: number; w?: number };
 
 export const FIELD_LABEL: Record<FieldKey, string> = {
-  name: "Client name", tent: "Tent", uid: "Clarity ID", site: "Site", date: "Date served", due: "Due date",
+  name: "Client name", tent: "Bed", uid: "Clarity ID", site: "Site", date: "Date served", due: "Due date",
   staff: "Served by (you)", reason: "Reason", text: "Other box (you name it)",
 };
 /** Filled from the client and the person serving; the rest is typed when filling. */

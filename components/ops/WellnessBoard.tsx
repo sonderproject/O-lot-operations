@@ -39,7 +39,7 @@ export default function WellnessBoard({ rows: initial, day, round }: { rows: WRo
     start(async () => {
       const res = await saveCheck(r.pid, day, round, s).catch(() => ({ ok: false }));
       setBusy((b) => ({ ...b, [r.pid]: false }));
-      if (!res.ok) { setSt((m) => ({ ...m, [r.pid]: before })); setErr(`Tent ${r.tent} didn't save. Check your signal and tap again.`); }
+      if (!res.ok) { setSt((m) => ({ ...m, [r.pid]: before })); setErr(`Bed ${r.tent} didn't save. Check your signal and tap again.`); }
     });
   };
 
@@ -180,7 +180,7 @@ function Row({ r, s, busy, pick, day, round, selecting, selected, toggle }: { r:
         <span className="grow wname"><b>{r.name}</b>{r.uid && <span className="muted"> · {r.uid}</span>}
           {r.streak >= 3 ? <span className="tag urgent">{r.streak} missed</span> : r.streak === 2 ? <span className="tag warn">2 missed</span> : null}</span>
       </div>
-      <div className="wbtns" role="group" aria-label={`Check for tent ${r.tent}`}>
+      <div className="wbtns" role="group" aria-label={`Check for bed ${r.tent}`}>
         {(["present", "not_present", "locked"] as Status[]).map((k) => (
           <button key={k} type="button" className={`wbtn ${k}${s === k ? " on" : ""}`} aria-pressed={s === k} aria-busy={busy} onClick={() => pick(r, k)}>
             {k === "present" ? <Check size={17} aria-hidden="true" /> : k === "not_present" ? <UserX size={17} aria-hidden="true" /> : <Lock size={16} aria-hidden="true" />}{LABEL[k]}

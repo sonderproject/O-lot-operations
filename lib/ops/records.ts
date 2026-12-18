@@ -133,7 +133,7 @@ export function clarityNote(r: Rec): string {
   switch (r.kind) {
     case "service": {
       lines.push(head(f.category || "Service"));
-      lines.push(end(`${f.item ? `${f.item}` : "Service"} for ${who || "participant"}${r.tent ? `, tent ${r.tent}` : ""}${f.contact ? ` (${f.contact.toLowerCase()})` : ""}`));
+      lines.push(end(`${f.item ? `${f.item}` : "Service"} for ${who || "participant"}${r.tent ? `, bed ${r.tent}` : ""}${f.contact ? ` (${f.contact.toLowerCase()})` : ""}`));
       if (r.note) lines.push(end(r.note));
       const next = [r.status && `Status: ${r.status}`, f.assigned && `assigned to ${f.assigned}`, f.follow_up && `follow-up ${usDate(f.follow_up)}`, f.completed_on && `completed ${usDate(f.completed_on)}`].filter(Boolean);
       if (next.length) lines.push(end(next.join(", ")));
@@ -141,43 +141,43 @@ export function clarityNote(r: Rec): string {
     }
     case "appointment":
       lines.push(head(`CM appointment${f.group ? ` (${f.group})` : ""}`));
-      lines.push(end(`${who || "Participant"}${r.tent ? `, tent ${r.tent}` : ""}: appointment ${r.day ? `on ${usDate(r.day)}` : ""}${f.time ? ` at ${clock(f.time)}` : ""}${f.referred_by ? `, referred by ${f.referred_by}` : ""}${f.referred_on ? ` on ${usDate(f.referred_on)}` : ""}`.replace(/ {2,}/g, " ")));
+      lines.push(end(`${who || "Participant"}${r.tent ? `, bed ${r.tent}` : ""}: appointment ${r.day ? `on ${usDate(r.day)}` : ""}${f.time ? ` at ${clock(f.time)}` : ""}${f.referred_by ? `, referred by ${f.referred_by}` : ""}${f.referred_on ? ` on ${usDate(f.referred_on)}` : ""}`.replace(/ {2,}/g, " ")));
       if (r.note) lines.push(end(r.note));
       if (r.status) lines.push(end(`Status: ${r.status}`));
       break;
     case "housing":
       lines.push(head(`Housing${f.group ? ` (${f.group})` : ""}`));
-      lines.push(end(`Housing interaction with ${who || "participant"}${r.tent ? `, tent ${r.tent}` : ""}${f.case_manager ? `; case manager ${f.case_manager}` : ""}${f.outside_cm ? `; outside CM ${f.outside_cm}` : ""}`));
+      lines.push(end(`Housing interaction with ${who || "participant"}${r.tent ? `, bed ${r.tent}` : ""}${f.case_manager ? `; case manager ${f.case_manager}` : ""}${f.outside_cm ? `; outside CM ${f.outside_cm}` : ""}`));
       if (r.note) lines.push(end(r.note));
       if (r.status) lines.push(end(`Status: ${r.status}`));
       break;
     case "grievance":
       lines.push(head("Participant grievance"));
-      lines.push(end(`Grievance submitted by ${who || "participant"}${r.tent ? `, tent ${r.tent}` : ""}`));
+      lines.push(end(`Grievance submitted by ${who || "participant"}${r.tent ? `, bed ${r.tent}` : ""}`));
       if (r.note) lines.push(end(r.note));
       if (r.status) lines.push(end(`Status: ${r.status}`));
       break;
     case "treatment":
       lines.push(head(`Treatment${f.group ? ` (${f.group})` : ""}`));
-      lines.push(end(`${who || "Participant"}${r.tent ? `, tent ${r.tent}` : ""}${f.need ? `: primary need ${f.need}` : ""}${f.assigned ? `; assigned staff ${f.assigned}` : ""}`));
+      lines.push(end(`${who || "Participant"}${r.tent ? `, bed ${r.tent}` : ""}${f.need ? `: primary need ${f.need}` : ""}${f.assigned ? `; assigned staff ${f.assigned}` : ""}`));
       if (r.note) lines.push(end(r.note));
       break;
     case "income":
       lines.push(head("Income / benefits"));
-      lines.push(end(`${who || "Participant"}${r.tent ? `, tent ${r.tent}` : ""}: ${[f.source && `income source ${f.source}`, f.monthly && `monthly $${f.monthly}`, f.benefits && `benefits ${f.benefits}`, f.wrp && `WRP ${f.wrp}`].filter(Boolean).join(", ") || "income reviewed"}`));
+      lines.push(end(`${who || "Participant"}${r.tent ? `, bed ${r.tent}` : ""}: ${[f.source && `income source ${f.source}`, f.monthly && `monthly $${f.monthly}`, f.benefits && `benefits ${f.benefits}`, f.wrp && `WRP ${f.wrp}`].filter(Boolean).join(", ") || "income reviewed"}`));
       if (f.needs) lines.push(end(`Needs: ${f.needs}`));
       if (r.note) lines.push(end(r.note));
       if (r.status) lines.push(end(`Action: ${r.status}`));
       break;
     case "suspension":
       lines.push(head("Suspension"));
-      lines.push(end(`${who || "Participant"}${r.tent ? `, tent ${r.tent}` : ""} suspended${r.day ? ` from ${usDate(r.day)}` : ""}${f.end_on ? ` to ${usDate(f.end_on)}` : ""}${f.reason ? `: ${f.reason}` : ""}${f.tier ? ` (Tier ${f.tier})` : ""}`));
+      lines.push(end(`${who || "Participant"}${r.tent ? `, bed ${r.tent}` : ""} suspended${r.day ? ` from ${usDate(r.day)}` : ""}${f.end_on ? ` to ${usDate(f.end_on)}` : ""}${f.reason ? `: ${f.reason}` : ""}${f.tier ? ` (Tier ${f.tier})` : ""}`));
       if (r.note) lines.push(end(r.note));
       if (r.status) lines.push(end(`Status: ${r.status}`));
       break;
     case "exit":
       lines.push(head("Program exit"));
-      lines.push(end(`${who || "Participant"}${r.tent ? `, tent ${r.tent}` : ""} exited${f.reason ? `: ${f.reason}` : ""}${f.suspension ? `; suspension ${f.suspension}` : ""}${f.intake_on ? `; intake ${usDate(f.intake_on)}` : ""}`));
+      lines.push(end(`${who || "Participant"}${r.tent ? `, bed ${r.tent}` : ""} exited${f.reason ? `: ${f.reason}` : ""}${f.suspension ? `; suspension ${f.suspension}` : ""}${f.intake_on ? `; intake ${usDate(f.intake_on)}` : ""}`));
       if (r.note) lines.push(end(r.note));
       break;
   }

@@ -42,7 +42,7 @@ export default async function RosterPrint({ searchParams }: { searchParams: Prom
             <tr key={r.key}><td>{r.tent}</td><td>{r.name}</td><td /><td /><td /></tr>
           ))}</tbody>
         </table>
-        <p className="muted no-print" style={{ fontSize: ".85rem" }}>{rows.length} lines. Offline tents are left off.</p>
+        <p className="muted no-print" style={{ fontSize: ".85rem" }}>{rows.length} lines. Offline beds are left off.</p>
       </div>
     </>
   );
