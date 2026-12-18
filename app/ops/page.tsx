@@ -123,7 +123,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       {denied && <div className="err">That page isn&apos;t open to your account.</div>}
 
       {handoffs.data?.filter((h) => h.author_id !== me.id && !acked.has(h.id)).map((h) => (
-        <section key={h.id} className="card" style={{ borderColor: "var(--warn)" }}>
+        <section key={h.id} className="card tone tone-gold">
           <div className="row"><span className="eyebrow grow">Handoff · {dayLabel(h.day)} · {SHIFT_LABEL[h.shift as 1]} · {author.get(h.author_id)}</span></div>
           {h.incidents && <p style={{ margin: 0, whiteSpace: "pre-wrap" }}><b>Incidents:</b> {h.incidents}</p>}
           {h.notices && <p style={{ margin: 0, whiteSpace: "pre-wrap" }}><b>Notices:</b> {h.notices}</p>}
@@ -133,7 +133,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         </section>
       ))}
 
-      <section className="card list accent-teal">
+      <section className="card list tone tone-teal">
         <SectionHead icon={ListChecks} tone="teal" title="Tasks · next 2 hours">
           <span className={`tag ${nowTasks.some((t) => stateOf(t) === "late") ? "late" : nowTasks.length ? "soon" : "ok"}`}>{nowTasks.length ? `${nowTasks.length} to do` : "All caught up"}</span></SectionHead>
         {nowTasks.slice(0, 10).map((t) => {
@@ -160,7 +160,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         </div>
       </section>
 
-      {(notices ?? []).length > 0 && <section className="card list">
+      {(notices ?? []).length > 0 && <section className="card list tone tone-red">
         <SectionHead icon={FileWarning} tone="orange" title="Notice deadlines" />
         {(notices ?? []).map((n) => {
           const p = (Array.isArray(n.participants) ? n.participants[0] : n.participants) as { full_name: string; tent_id: string | null } | null;
@@ -175,7 +175,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         })}
       </section>}
 
-      {since && <section className="card list">
+      {since && <section className="card list tone tone-plum">
         <SectionHead icon={History} tone="new" title="Since your last shift"><span className="muted" style={{ fontSize: ".85rem" }}>since {sinceLabel}</span></SectionHead>
         {news.length ? news.slice(0, 12).map((n, i) => (
           <div key={i} className="li row"><span className={`dot ${n.cls}`} aria-hidden="true" /><span className="grow">{n.text}</span></div>
@@ -183,7 +183,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         {news.length > 12 && <p className="muted" style={{ margin: 0 }}>+{news.length - 12} more. <Link href="/ops/tents">Open the roster</Link></p>}
       </section>}
 
-      <section className="card stack accent-forest">
+      <section className="card stack tone tone-forest">
         <SectionHead icon={Tent} tone="forest" title="Tents"><Link className="btn primary small" href="/ops/tents/intake">New intake</Link></SectionHead>
         {sites.filter((s) => s.active).map((s) => {
           const ts = tentData.tents.filter((t) => t.site_code === s.code);
@@ -192,7 +192,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         })}
       </section>
 
-      <section className="card accent-orange">
+      <section className="card tone tone-navy">
         <SectionHead icon={BellRing} tone="orange" title={`Wellness · ${ROUND_SHORT[round]}`}>
           <span className={`tag ${checkedNow.size >= housed.length && housed.length ? "ok" : "warn"}`}>{housed.filter((p) => checkedNow.has(p.id)).length} of {housed.length} checked</span></SectionHead>
         <div className="meter" aria-hidden="true"><i className="present" style={{ width: `${housed.length ? (housed.filter((p) => checkedNow.has(p.id)).length / housed.length) * 100 : 0}%` }} /></div>
@@ -203,7 +203,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         <div className="row"><Link className="btn primary small" href="/ops/wellness">Start check</Link><Link className="btn small" href="/ops/forms">Print roster</Link></div>
       </section>
 
-      <section className="card accent-teal">
+      <section className="card tone tone-orange">
         <SectionHead icon={Users} tone="teal" title="On shift">
           <span className={`tag ${status === "gap" ? "warn" : "ok"}`}>{r.working.length} of {min} needed</span></SectionHead>
         {status === "gap" && <div className="err">Short {min - r.working.length}. <Link href={`/ops/coverage?day=${now.day}`}>Arrange coverage</Link></div>}
@@ -213,7 +213,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         {r.away.length > 0 && <p className="muted" style={{ margin: 0 }}>Out: {r.away.map((a) => `${a.staff.full_name} (${KIND_LABEL[a.event.kind]})`).join(", ")}</p>}
       </section>
 
-      <section className="card">
+      <section className="card tone tone-rose">
         <SectionHead icon={MapPin} tone="teal" title="Posts"><Link className="btn small" href="/ops/posts">Open board</Link></SectionHead>
         <div className="dtable">{shownPosts.map((p) => (<Fragment key={p.id}>
           <div className="dn">{p.name}</div>
@@ -222,7 +222,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         {note.data?.note && <p className="flag" style={{ margin: 0 }}>{note.data.note}</p>}
       </section>
 
-      {me.staffId && <section className="card">
+      {me.staffId && <section className="card tone tone-slate">
         <SectionHead icon={CalendarDays} tone="forest" title="My shifts this week" />
         {mine.length ? <ul className="checks">{mine.map((m) => <li key={m.d + m.s}>{dayLabel(m.d)} · {SHIFT_LABEL[m.s]}</li>)}</ul> : <p className="muted">None scheduled.</p>}
       </section>}

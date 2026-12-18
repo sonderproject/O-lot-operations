@@ -433,3 +433,124 @@ h3{font-weight:650}
 .sheet-group[class*=area-] h3{color:var(--area);border-bottom:2px solid var(--area);padding-bottom:6px}
 .sheet-group[class*=area-] .tile svg{color:var(--area)}
 .sheet-group[class*=area-] .tile.on{background:var(--area-soft);color:var(--area)}
+/* ===== Liquid glass pass (owner, 2026-12-18: "inspiration from Apple, Google, liquid glass, very premium").
+   Frosted translucent cards over a soft ambient backdrop, floating glass chrome, capsule buttons and tags,
+   solid colour icon tiles (iOS Settings style), system font (SF on iPhone, Roboto on Android). ===== */
+:root{--radius:18px;--r-sm:12px;
+  --bg:#eef1f6;--fg:#0b1220;--muted:#5a6475;--line:rgba(15,23,42,.11);--line-subtle:rgba(15,23,42,.07);--hover:rgba(15,23,42,.045);
+  --surface:rgba(255,255,255,.72);--glass:rgba(255,255,255,.62);--glass-hi:rgba(255,255,255,.9);--glass-edge:rgba(255,255,255,.8);--glass-line:rgba(15,23,42,.08);
+  --blur:saturate(180%) blur(24px);
+  --accent:#0f6f86;--accent-strong:#0b5a6d;--accent-soft:rgba(15,111,134,.11);
+  --shadow-card:inset 0 1px 0 rgba(255,255,255,.95),0 1px 2px rgba(15,23,42,.04),0 12px 32px -14px rgba(15,23,42,.18);
+  --shadow-raise:inset 0 1px 0 rgba(255,255,255,.9),0 24px 60px -20px rgba(15,23,42,.38)}
+:root[data-theme=dark]{--bg:#05070c;--fg:#f2f5fa;--muted:#9aa4b4;--line:rgba(255,255,255,.12);--line-subtle:rgba(255,255,255,.07);--hover:rgba(255,255,255,.06);
+  --surface:rgba(24,29,38,.62);--glass:rgba(20,24,32,.6);--glass-hi:rgba(38,44,56,.7);--glass-edge:rgba(255,255,255,.1);--glass-line:rgba(255,255,255,.09);
+  --accent:#5ec3da;--accent-strong:#8fd6e6;--accent-soft:rgba(94,195,218,.14);
+  --shadow-card:inset 0 1px 0 rgba(255,255,255,.07),0 14px 36px -16px rgba(0,0,0,.8);
+  --shadow-raise:inset 0 1px 0 rgba(255,255,255,.08),0 26px 64px -20px rgba(0,0,0,.9)}
+body,h1,h2,h3,.brand,.page-title,.section-title,.sky-title,.wcount,.sky-stat b,.brand-mark{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Public Sans Variable","Segoe UI",Roboto,sans-serif}
+body{background:var(--bg);letter-spacing:-.006em}
+/* Ambient backdrop the glass picks up (fixed layer, works on iPhone too) */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(60vmax 45vmax at 0% 0%,rgba(34,170,200,.20),transparent 60%),radial-gradient(55vmax 45vmax at 100% 8%,rgba(76,175,116,.15),transparent 62%),radial-gradient(70vmax 55vmax at 60% 100%,rgba(240,140,50,.13),transparent 62%),radial-gradient(50vmax 40vmax at 10% 80%,rgba(79,134,216,.13),transparent 60%),var(--bg)}
+:root[data-theme=dark] body::before{background:radial-gradient(60vmax 45vmax at 0% 0%,rgba(34,150,190,.22),transparent 60%),radial-gradient(55vmax 45vmax at 100% 10%,rgba(60,150,100,.14),transparent 62%),radial-gradient(70vmax 55vmax at 60% 100%,rgba(120,80,200,.16),transparent 62%),var(--bg)}
+.page-title{font-size:2rem;font-weight:700;letter-spacing:-.03em}
+.section-title{font-size:1.1rem;font-weight:650;letter-spacing:-.018em}
+.eyebrow{letter-spacing:.08em;font-weight:600}
+/* Cards: frosted glass with a lit top edge */
+.card{background:linear-gradient(180deg,var(--glass-hi),var(--surface) 140px);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--glass-edge);border-radius:var(--radius);box-shadow:var(--shadow-card);padding:18px}
+:root[data-theme=dark] .card{border-color:var(--glass-edge)}
+.shead{border-bottom-color:var(--line-subtle)}
+/* Solid icon tiles, iOS style */
+.sico{width:32px;height:32px;min-width:32px;border-radius:9px;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 6px -2px rgba(15,23,42,.3)}
+.sico.teal{background:linear-gradient(180deg,#22a3c3,#0e7490)}.sico.forest{background:linear-gradient(180deg,#4caf74,#2f7d4f)}.sico.orange{background:linear-gradient(180deg,#f39a45,#c9650f)}.sico.warn{background:linear-gradient(180deg,#e9b13a,#a87900)}.sico.new{background:linear-gradient(180deg,#9a7cf0,#6d4bd1)}
+/* Buttons: capsules */
+.btn,.btn.small{border-radius:999px;font-weight:600;letter-spacing:-.005em;background:var(--glass-hi);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 1px 2px rgba(15,23,42,.06);transition:transform .08s ease,background .15s ease}
+:root[data-theme=dark] .btn{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#1a87a1,#0d6378);border-color:transparent;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 16px -6px rgba(13,99,120,.6)}
+.btn.primary:hover{background:linear-gradient(180deg,#1793b0,#0b5a6d)}
+:root[data-theme=dark] .btn.primary{background:linear-gradient(180deg,#4fc0d9,#2a98b3);color:#03141a}
+.btn.primary-soft{background:rgba(76,175,116,.14)}
+.input,select,textarea{border-radius:var(--r-sm);background:var(--glass-hi);border:1px solid var(--line)}
+.input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.tag{border-radius:999px;padding:2px 9px;font-weight:600;letter-spacing:0}
+.chip,.chip.person{border-radius:999px;background:var(--glass-hi);border:1px solid var(--line-subtle)}
+.av{border-radius:50%}
+.tentcode,.tick,.wbox{border-radius:7px}
+.tile{border-radius:16px;background:var(--glass-hi);border:1px solid var(--glass-edge)}
+.stats div,.stats a,.avail,.shiftbox,.cal-d{border-radius:var(--r-sm)}
+.flag,.err{border-radius:0 10px 10px 0}
+.mapwrap{border-radius:var(--radius)}
+/* Floating glass chrome */
+.top{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-bottom:1px solid var(--glass-line)}
+.brand-mark{border-radius:9px;background:linear-gradient(180deg,#22a3c3,#0e7490);box-shadow:inset 0 1px 0 rgba(255,255,255,.35);font-weight:800}
+.nav{border-radius:999px}
+.nav.on,.nav-desk button.nav.on{background:var(--area-soft);color:var(--area);box-shadow:none;border-radius:999px}
+.nav-desk .nav+.nav{border-left:0;border-radius:999px}
+.areabar{background:color-mix(in srgb,var(--area-soft) 72%,transparent);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-bottom:1px solid var(--glass-line);box-shadow:inset 3px 0 0 var(--area)}
+.areabar-ico{border-radius:7px;background:var(--area);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.phead{border-bottom:1px solid color-mix(in srgb,var(--area) 35%,var(--line))}
+.phead-ico{border-radius:12px;background:var(--area);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 12px -4px color-mix(in srgb,var(--area) 60%,transparent)}
+:root[data-theme=dark] .phead-ico{color:#05070c}
+@media (max-width:759px){
+  .tabbar{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));padding:5px;border-radius:24px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--glass-edge);box-shadow:var(--shadow-raise)}
+  .tab{border-radius:19px;min-height:54px;padding-top:8px}
+  .tab+.tab{box-shadow:none}
+  .tab.on,.tab+.tab.on{background:var(--area-soft);color:var(--area);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--area) 22%,transparent)}
+  .shell{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+}
+.sheet{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--glass-edge);border-radius:28px 28px 0 0;box-shadow:var(--shadow-raise)}
+@media (min-width:760px){.sheet{border-radius:24px}}
+.sheet-search,.pick-list,.picked{border-radius:var(--r-sm)}
+/* Today header: time-of-day gradient with a glass sheen */
+.sky{border-radius:24px;padding:22px 20px 18px;box-shadow:0 20px 50px -22px rgba(15,40,70,.55);border:1px solid rgba(255,255,255,.18)}
+.sky.sky-day{background:linear-gradient(150deg,#0f5f78 0%,#1b88a6 55%,#4fb3cf 100%)!important}
+.sky.sky-dawn{background:linear-gradient(150deg,#27406e 0%,#4f6aa8 55%,#d58a6d 100%)!important}
+.sky.sky-dusk{background:linear-gradient(150deg,#1f2554 0%,#4b3f86 55%,#c66d5a 100%)!important}
+.sky.sky-night{background:linear-gradient(150deg,#070d22 0%,#13204a 60%,#1f3570 100%)!important}
+.sky::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 80% at 0% 0%,rgba(255,255,255,.28),transparent 55%),linear-gradient(180deg,rgba(255,255,255,.08),transparent 40%)}
+.sky-title{font-size:1.9rem;font-weight:700;letter-spacing:-.03em}
+.sky-stats{gap:8px;border:0;border-radius:0;overflow:visible;margin-top:16px}
+.sky-stat,.sky-stat+.sky-stat{border:1px solid rgba(255,255,255,.22);border-radius:16px;background:rgba(255,255,255,.13);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+@media (max-width:460px){.sky-stat:nth-child(3){border-left:1px solid rgba(255,255,255,.22)}.sky-stat:nth-child(n+3){border-top:1px solid rgba(255,255,255,.22)}}
+.sky-stat b{font-weight:700;letter-spacing:-.02em}
+/* Wellness */
+.wbar{border-radius:var(--radius);background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--glass-edge);box-shadow:var(--shadow-card)}
+.meter{border-radius:999px}.meter i{border-radius:999px}
+.wpill{border-radius:999px}
+.wbtn{border-radius:14px}
+.wact{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--glass-edge);border-radius:22px;bottom:calc(84px + env(safe-area-inset-bottom))}
+.wundo{background:rgba(18,24,32,.86);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid rgba(255,255,255,.1);border-radius:18px;bottom:calc(84px + env(safe-area-inset-bottom))}
+@media (min-width:760px){.wact,.wundo{bottom:16px}}
+.wrow.sel{border-radius:10px}
+/* Today: every card has its own colour, so sections don't blur together */
+.card.tone{--tone-ink:var(--tone);background:linear-gradient(180deg,color-mix(in srgb,var(--tone) 10%,var(--glass-hi)) 0,var(--surface) 120px);border-color:color-mix(in srgb,var(--tone) 22%,var(--glass-edge))}
+.card.tone .sico{background:linear-gradient(180deg,var(--tone-2),var(--tone))}
+.card.tone .section-title{color:var(--tone-ink)}
+.card.tone .shead{border-bottom-color:color-mix(in srgb,var(--tone) 22%,transparent)}
+.card.tone::before{content:"";position:absolute;left:18px;right:18px;top:0;height:3px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,var(--tone),var(--tone-2))}
+.card.tone{position:relative}
+.tone-teal{--tone:#0e7490;--tone-2:#22a3c3}.tone-red{--tone:#c53727;--tone-2:#ef6a4f}.tone-plum{--tone:#6d4bd1;--tone-2:#9a7cf0}.tone-forest{--tone:#2f7d4f;--tone-2:#4caf74}
+.tone-navy{--tone:#2c5aa0;--tone-2:#5a8fe0}.tone-orange{--tone:#c2630f;--tone-2:#f39a45}.tone-gold{--tone:#9a6f00;--tone-2:#e0aa1b}.tone-rose{--tone:#b8325f;--tone-2:#e8638f}.tone-slate{--tone:#4b5868;--tone-2:#8193a8}
+:root[data-theme=dark] .tone-teal{--tone-ink:#67c7dd}:root[data-theme=dark] .tone-red{--tone-ink:#ff8f7a}:root[data-theme=dark] .tone-plum{--tone-ink:#b9a4ff}:root[data-theme=dark] .tone-forest{--tone-ink:#7fd3a0}
+:root[data-theme=dark] .tone-navy{--tone-ink:#96b9f0}:root[data-theme=dark] .tone-orange{--tone-ink:#f5ac6b}:root[data-theme=dark] .tone-gold{--tone-ink:#f2c95a}:root[data-theme=dark] .tone-rose{--tone-ink:#ff9cbc}:root[data-theme=dark] .tone-slate{--tone-ink:#b4c0cd}
+:root[data-theme=dark] .card.tone{background:linear-gradient(180deg,color-mix(in srgb,var(--tone) 18%,var(--glass-hi)) 0,var(--surface) 120px)}
+@media (prefers-reduced-transparency:reduce){.card,.top,.tabbar,.sheet,.wbar,.wact,.areabar{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--surface-solid,#fff)}:root[data-theme=dark] .card,:root[data-theme=dark] .top,:root[data-theme=dark] .tabbar,:root[data-theme=dark] .sheet{background:#141922}}
+@media print{body::before{display:none}.card{background:#fff;backdrop-filter:none;box-shadow:none}.card.tone::before{display:none}}
+:root[data-theme=dark] .sky.sky-day{background:linear-gradient(150deg,#06303d 0%,#0d5266 60%,#1a7690 100%)!important}
+:root[data-theme=dark] .sky.sky-dawn{background:linear-gradient(150deg,#141f3d 0%,#2b3a6a 60%,#7a4c46 100%)!important}
+:root[data-theme=dark] .sky.sky-dusk{background:linear-gradient(150deg,#10132e 0%,#2b2457 60%,#6e3c45 100%)!important}
+:root[data-theme=dark] .sky.sky-night{background:linear-gradient(150deg,#03060f 0%,#0b1430 60%,#15244f 100%)!important}
+:root[data-theme=dark] .sky{border-color:rgba(255,255,255,.1)}
+/* Sticky search bars float as glass (no square backing); Menu sheet nearly opaque so the page behind doesn't show through */
+.findbar{background:transparent}
+.findbar .input{background:var(--glass-hi);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--shadow-card);border-color:var(--glass-edge)}
+.sheet{background:rgba(246,248,251,.94)}
+:root[data-theme=dark] .sheet{background:rgba(16,20,27,.94)}
+.menu-head{background:transparent}
+.sheet-search{background:var(--glass-hi)}
+.btn{white-space:nowrap}
+.wbar{background:rgba(255,255,255,.86)}:root[data-theme=dark] .wbar{background:rgba(20,24,32,.86)}
+@media (max-width:759px){.tabbar{background:rgba(255,255,255,.8)}:root[data-theme=dark] .tabbar{background:rgba(20,24,32,.8)}}
+.list>.shead+*,.list>.row:first-child:has(>.section-title)+*{border-top:0}
