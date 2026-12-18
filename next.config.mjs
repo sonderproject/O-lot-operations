@@ -17,7 +17,7 @@ export default {
   poweredByHeader: false,
   // pdfkit loads its font metrics from its own folder at runtime (same setup as Surfdesk).
   serverExternalPackages: ["pdfkit"],
-  outputFileTracingIncludes: { "/ops/export": ["./node_modules/pdfkit/js/data/**"] },
+  outputFileTracingIncludes: { "/ops/export": ["./node_modules/pdfkit/js/data/**", "./node_modules/pdfkit/js/standard-fonts/**"] },
   experimental: { serverActions: { bodySizeLimit: "12mb" } },
   async headers() {
     return [{

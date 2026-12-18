@@ -6,6 +6,7 @@ import { fetchAll } from "@/lib/ops/fetch-all";
 import { addDays, shelterNow } from "@/lib/ops/time";
 import { STATUS_LABEL, ROUND_SHORT, type CheckStatus, type Round } from "@/lib/ops/wellness";
 import { loadTents } from "@/lib/ops/tents";
+import { tentState } from "@/lib/ops/tent-state";
 
 // Exports (owner, 2026-12-16): everyone signed in, PDF / Excel / CSV, every export logged.
 // pdfkit and exceljs need Node APIs.
@@ -25,18 +26,32 @@ async function records(sb: Sb, kind: (typeof KINDS)[number]["kind"], status: str
   return { title: KIND[kind].label + (status ? ` (${status})` : ""), meta: `${meta} · ${rows.length} rows`, ...exportRows(kind, rows) };
 }
 
+// Roster highlights (owner, 2026-12-18): offline tents yellow, tents needing clean-out orange.
+const FILL = { offline: "#FFF2B3", cleanout: "#FFD3A8" };
+
 async function roster(sb: Sb, meta: string): Promise<ExportTable> {
   const { tents, inTent, streak } = await loadTents(sb, shelterNow().day);
   const { data: sites } = await sb.from("sites").select("code,name");
   const siteName = new Map((sites ?? []).map((s) => [s.code, s.name]));
   const body: string[][] = [];
+  const fills: (string | null)[] = [];
+  let animals = 0;
   for (const t of tents) {
     const ps = inTent.get(t.id) ?? [];
-    const base = [siteName.get(t.site_code) ?? t.site_code, t.code, t.status === "offline" ? "Offline" : ps.length ? "Occupied" : "Vacant", String(t.animals ?? 0)];
-    if (!ps.length) body.push([...base, "", "", "", t.note]);
-    for (const p of ps) body.push([...base, p.full_name, p.uid, String(streak(p.id).streak || ""), t.note]);
+    animals += t.animals ?? 0;
+    const st = tentState(t, ps.length);
+    const flags = [t.needs_cleanout && "Needs clean-out", t.needs_replacement && "Needs replacement"].filter(Boolean).join(", ");
+    const label = [st === "occupied" ? "Occupied" : st === "ready" ? "Ready for intake" : t.status === "offline" ? "Offline" : "Needs work", flags].filter(Boolean).join(" · ");
+    const fill = t.needs_cleanout ? FILL.cleanout : t.status === "offline" ? FILL.offline : null;
+    const base = [siteName.get(t.site_code) ?? t.site_code, t.code, t.animals ? String(t.animals) : "", label];
+    if (!ps.length) { body.push([...base, "", "", "", t.note]); fills.push(fill); }
+    for (const p of ps) { body.push([...base, p.full_name, p.uid, String(streak(p.id).streak || ""), t.note]); fills.push(fill); }
   }
-  return { title: "Roster", meta: `${meta} · ${tents.length} tents`, headers: ["Site", "Tent", "Tent status", "Animals", "Full name", "Clarity UID", "Missed checks in a row", "Tent note"], body };
+  return {
+    title: "Roster", meta: `${meta} · ${tents.length} tents · ${animals} animals`,
+    headers: ["Site", "Tent", "Animals", "Tent status", "Full name", "Clarity UID", "Missed checks in a row", "Tent note"], body, fills,
+    legend: [{ color: FILL.offline, label: "Offline" }, { color: FILL.cleanout, label: "Needs clean-out" }],
+  };
 }
 
 async function wellness(sb: Sb, meta: string): Promise<ExportTable> {

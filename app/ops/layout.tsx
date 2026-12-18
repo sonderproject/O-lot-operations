@@ -26,7 +26,7 @@ export default async function OpsLayout({ children }: { children: React.ReactNod
     <>
       <Suspense fallback={null}><NavProgress /></Suspense>
       <header className="top"><div className="top-in">
-        <Link href="/ops" className="brand">O-lot Ops</Link>
+        <Link href="/ops" className="brand"><span className="brand-mark" aria-hidden="true">O</span>O-lot Ops</Link>
         <span className="grow" />
         <ThemeToggle />
         <AppNav who={{ admin: me.role === "admin", lead: me.role === "lead", position: me.position }} pending={pending.length} signOut={signOut} />

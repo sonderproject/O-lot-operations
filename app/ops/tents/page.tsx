@@ -63,12 +63,13 @@ export default async function Tents({ searchParams }: { searchParams: Promise<{ 
       </section>
 
       <FilterList rows=".tentli" placeholder="Search tent, name or UID" />
+      <div className="legend" style={{ justifyContent: "flex-start" }}><span><i className="sw hl-offline" /> Offline</span><span><i className="sw hl-cleanout" /> Needs clean-out</span></div>
       <section className="card list">
         {list.length === 0 && <p className="muted">No tents match.</p>}
         {list.map((t) => {
           const ps = inTent.get(t.id) ?? [];
           return (
-            <Link key={t.id} href={`/ops/tents/${t.id}`} className="li row tentli">
+            <Link key={t.id} href={`/ops/tents/${t.id}`} className={`li row tentli${t.needs_cleanout ? " hl-cleanout" : t.status === "offline" ? " hl-offline" : ""}`}>
               <span className="tentcode">{t.code}</span>
               <span className="grow">
                 {t.needs_cleanout && <span className="tag warn" style={{ marginRight: 4 }}>Needs clean-out</span>}

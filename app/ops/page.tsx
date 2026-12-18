@@ -10,6 +10,10 @@ import { KIND_LABEL, rosterFor, shiftStatus } from "@/lib/ops/roster";
 import { loadTents } from "@/lib/ops/tents";
 import { assigneeLabel, byShift, isMine, occursOn, taskState, type Task, type TaskState } from "@/lib/ops/tasks";
 import TickForm from "@/components/ops/TickForm";
+import SkyHero from "@/components/ops/SkyHero";
+import SectionHead from "@/components/ui/SectionHead";
+import Avatar from "@/components/ui/Avatar";
+import { BellRing, CalendarDays, FileWarning, History, ListChecks, MapPin, Tent, Users } from "lucide-react";
 import { toggleDone } from "@/lib/ops/task-actions";
 import { resolveNotice } from "@/lib/ops/notice-actions";
 import { ROUND_SHORT, currentRound, needsEscalation } from "@/lib/ops/wellness";
@@ -100,14 +104,22 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   }).reverse();
   const sinceLabel = since ? new Date(since).toLocaleString("en-US", { timeZone: "America/Los_Angeles", weekday: "short", hour: "numeric", minute: "2-digit" }) : "";
   const staffName = new Map(staff.map((s) => [s.id, s.full_name]));
+  const hour = Math.floor(clock.minutes / 60);
+  const greet = hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const firstName = (me.staffName || me.full_name || "").trim().split(/\s+/)[0] ?? "";
+  const readyTents = sites.filter((st) => st.active).reduce((n, st) => { const ts = tentData.tents.filter((t) => t.site_code === st.code); return n + tentCounts(ts, (i) => tentData.inTent.get(ts[i].id)?.length ?? 0).ready; }, 0);
   const dueTag = (d: string) => (d < clock.day ? { cls: "urgent", text: "Late" } : d === clock.day ? { cls: "late", text: "Due today" } : { cls: "soon", text: `Due ${dayLabel(d)}` });
 
   return (
     <>
-      <div>
-        <div className="eyebrow">{dayLabel(now.day, { weekday: "long", month: "long", day: "numeric" })}</div>
-        <h1 className="page-title">{SHIFT_LABEL[now.shift]}{type && <span className="muted" style={{ fontSize: "1rem" }}> · {timeLabel(type.starts)}–{timeLabel(type.ends)}</span>}</h1>
-      </div>
+      <SkyHero minutes={clock.minutes} eyebrow={dayLabel(now.day, { weekday: "long", month: "long", day: "numeric" })}
+        title={`${greet}${firstName ? `, ${firstName}` : ""}`}
+        sub={<>{SHIFT_LABEL[now.shift]}{type && <> · {timeLabel(type.starts)}–{timeLabel(type.ends)}</>}</>}>
+        <Link href="/ops/tents" className="sky-stat"><b>{readyTents}</b><span>tents ready</span></Link>
+        <Link href="/ops/tents" className="sky-stat"><b>{housed.length}</b><span>housed</span></Link>
+        <Link href="/ops/wellness" className="sky-stat"><b>{housed.filter((p) => checkedNow.has(p.id)).length}<small>/{housed.length}</small></b><span>{ROUND_SHORT[round].toLowerCase()} check</span></Link>
+        <Link href="/ops/tasks" className="sky-stat"><b>{nowTasks.length}</b><span>tasks due</span></Link>
+      </SkyHero>
       {denied && <div className="err">That page isn&apos;t open to your account.</div>}
 
       {handoffs.data?.filter((h) => h.author_id !== me.id && !acked.has(h.id)).map((h) => (
@@ -122,8 +134,8 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       ))}
 
       <section className="card list accent-teal">
-        <div className="row"><h2 className="section-title grow">Tasks · next 2 hours</h2>
-          <span className={`tag ${nowTasks.some((t) => stateOf(t) === "late") ? "late" : nowTasks.length ? "soon" : "ok"}`}>{nowTasks.length ? `${nowTasks.length} to do` : "All caught up"}</span></div>
+        <SectionHead icon={ListChecks} tone="teal" title="Tasks · next 2 hours">
+          <span className={`tag ${nowTasks.some((t) => stateOf(t) === "late") ? "late" : nowTasks.length ? "soon" : "ok"}`}>{nowTasks.length ? `${nowTasks.length} to do` : "All caught up"}</span></SectionHead>
         {nowTasks.slice(0, 10).map((t) => {
           const st = stateOf(t);
           return (
@@ -149,7 +161,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       </section>
 
       {(notices ?? []).length > 0 && <section className="card list">
-        <h2 className="section-title">Notice deadlines</h2>
+        <SectionHead icon={FileWarning} tone="orange" title="Notice deadlines" />
         {(notices ?? []).map((n) => {
           const p = (Array.isArray(n.participants) ? n.participants[0] : n.participants) as { full_name: string; tent_id: string | null } | null;
           const due = dueTag(n.due_on!);
@@ -164,7 +176,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       </section>}
 
       {since && <section className="card list">
-        <div className="row"><h2 className="section-title grow">Since your last shift</h2><span className="muted" style={{ fontSize: ".85rem" }}>since {sinceLabel}</span></div>
+        <SectionHead icon={History} tone="new" title="Since your last shift"><span className="muted" style={{ fontSize: ".85rem" }}>since {sinceLabel}</span></SectionHead>
         {news.length ? news.slice(0, 12).map((n, i) => (
           <div key={i} className="li row"><span className={`dot ${n.cls}`} aria-hidden="true" /><span className="grow">{n.text}</span></div>
         )) : <p className="muted" style={{ margin: 0 }}>No intakes, moves, exits or new tent flags.</p>}
@@ -172,7 +184,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       </section>}
 
       <section className="card stack accent-forest">
-        <div className="row"><h2 className="section-title grow">Tents</h2><Link className="btn primary small" href="/ops/tents/intake">New intake</Link></div>
+        <SectionHead icon={Tent} tone="forest" title="Tents"><Link className="btn primary small" href="/ops/tents/intake">New intake</Link></SectionHead>
         {sites.filter((s) => s.active).map((s) => {
           const ts = tentData.tents.filter((t) => t.site_code === s.code);
           if (!ts.length) return null;
@@ -181,8 +193,9 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       </section>
 
       <section className="card accent-orange">
-        <div className="row"><h2 className="section-title grow">Wellness · {ROUND_SHORT[round]}</h2>
-          <span className={`tag ${checkedNow.size >= housed.length && housed.length ? "ok" : "warn"}`}>{housed.filter((p) => checkedNow.has(p.id)).length} of {housed.length} checked</span></div>
+        <SectionHead icon={BellRing} tone="orange" title={`Wellness · ${ROUND_SHORT[round]}`}>
+          <span className={`tag ${checkedNow.size >= housed.length && housed.length ? "ok" : "warn"}`}>{housed.filter((p) => checkedNow.has(p.id)).length} of {housed.length} checked</span></SectionHead>
+        <div className="meter" aria-hidden="true"><i className="present" style={{ width: `${housed.length ? (housed.filter((p) => checkedNow.has(p.id)).length / housed.length) * 100 : 0}%` }} /></div>
         {handoffsOn && alerts.length > 0 && <div className="err">{alerts.length} {alerts.length === 1 ? "person has" : "people have"} missed 3+ checks in a row and need follow-up.</div>}
         {flagged.length > 0 && <ul className="checks">{flagged.slice(0, 12).map(({ p, t, s }) => (
           <li key={p.id}><Link href={`/ops/tents/${t.id}`}>{t.code} · {p.full_name}</Link> <span className={`tag ${s.streak >= 3 ? "urgent" : "warn"}`}>{s.streak} missed</span></li>
@@ -191,17 +204,17 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       </section>
 
       <section className="card accent-teal">
-        <div className="row"><h2 className="section-title grow">On shift</h2>
-          <span className={`tag ${status === "gap" ? "warn" : "ok"}`}>{r.working.length} of {min} needed</span></div>
+        <SectionHead icon={Users} tone="teal" title="On shift">
+          <span className={`tag ${status === "gap" ? "warn" : "ok"}`}>{r.working.length} of {min} needed</span></SectionHead>
         {status === "gap" && <div className="err">Short {min - r.working.length}. <Link href={`/ops/coverage?day=${now.day}`}>Arrange coverage</Link></div>}
         <ul className="chips">{r.working.map((w) => (
-          <li key={w.staff.id} className={`chip${w.staff.id === me.staffId ? " me" : ""}`}>{w.staff.full_name}{w.cover && <small> {w.cover.starts ? `${timeLabel(w.cover.starts)}–${timeLabel(w.cover.ends)}` : "covering"}</small>}</li>
+          <li key={w.staff.id} className={`chip person${w.staff.id === me.staffId ? " me" : ""}`}><Avatar name={w.staff.full_name} size={24} />{w.staff.full_name}{w.cover && <small> {w.cover.starts ? `${timeLabel(w.cover.starts)}–${timeLabel(w.cover.ends)}` : "covering"}</small>}</li>
         ))}</ul>
         {r.away.length > 0 && <p className="muted" style={{ margin: 0 }}>Out: {r.away.map((a) => `${a.staff.full_name} (${KIND_LABEL[a.event.kind]})`).join(", ")}</p>}
       </section>
 
       <section className="card">
-        <div className="row"><h2 className="section-title grow">Posts</h2><Link className="btn small" href="/ops/posts">Open board</Link></div>
+        <SectionHead icon={MapPin} tone="teal" title="Posts"><Link className="btn small" href="/ops/posts">Open board</Link></SectionHead>
         <div className="dtable">{shownPosts.map((p) => (<Fragment key={p.id}>
           <div className="dn">{p.name}</div>
           <div>{byPost.get(p.id)?.join(", ") || <span className="tag warn">No one</span>}</div>
@@ -210,7 +223,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       </section>
 
       {me.staffId && <section className="card">
-        <h2 className="section-title">My shifts this week</h2>
+        <SectionHead icon={CalendarDays} tone="forest" title="My shifts this week" />
         {mine.length ? <ul className="checks">{mine.map((m) => <li key={m.d + m.s}>{dayLabel(m.d)} · {SHIFT_LABEL[m.s]}</li>)}</ul> : <p className="muted">None scheduled.</p>}
       </section>}
 

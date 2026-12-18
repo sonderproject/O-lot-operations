@@ -33,3 +33,26 @@ export async function saveCheckNote(participantId: string, day: string, round: s
     .eq("participant_id", participantId).eq("day", day).eq("round", round);
   return { ok: !error && (count ?? 0) > 0 };
 }
+
+/**
+ * "Rest of row here" (owner, 2026-12-18: make the morning round as fast as possible): marks every
+ * listed person who has no check yet this round as Here, in one save. Never overwrites a check.
+ */
+export async function saveRestHere(participantIds: string[], day: string, round: string): Promise<{ ok: boolean; saved: string[] }> {
+  const me = await requireUser();
+  const ids = [...new Set((participantIds ?? []).filter((x) => typeof x === "string" && /^[0-9a-f-]{36}$/i.test(x)))].slice(0, 300);
+  if (!okDay(day) || !isRound(round) || !ids.length) return { ok: false, saved: [] };
+  const sb = await supabase();
+  const [{ data: people }, { data: already }] = await Promise.all([
+    sb.from("participants").select("id,tent_id").in("id", ids).eq("active", true),
+    sb.from("wellness_checks").select("participant_id").in("participant_id", ids).eq("day", day).eq("round", round),
+  ]);
+  const have = new Set((already ?? []).map((c) => c.participant_id));
+  const at = new Date().toISOString();
+  const rows = (people ?? []).filter((p) => p.tent_id && !have.has(p.id))
+    .map((p) => ({ participant_id: p.id, tent_id: p.tent_id, day, round, status: "present", checked_by: me.id, checked_at: at }));
+  if (!rows.length) return { ok: true, saved: [] };
+  const { error } = await sb.from("wellness_checks").insert(rows);
+  revalidatePath("/ops", "layout");
+  return { ok: !error, saved: error ? [] : rows.map((r) => r.participant_id) };
+}

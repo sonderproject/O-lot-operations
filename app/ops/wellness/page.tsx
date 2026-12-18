@@ -5,8 +5,7 @@ import { supabase } from "@/lib/supabase/server";
 import { loadTents } from "@/lib/ops/tents";
 import { addDays, dayLabel, isDay, shelterNow } from "@/lib/ops/time";
 import { ROUNDS, ROUND_LABEL, ROUND_SHORT, currentRound, isRound, tentRow, type Round } from "@/lib/ops/wellness";
-import { saveCheck, saveCheckNote } from "@/lib/ops/wellness-actions";
-import WellnessRow from "@/components/ops/WellnessRow";
+import WellnessBoard, { type WRow } from "@/components/ops/WellnessBoard";
 
 // Everyone signed in does the round. One tap per person: Here / Not here / Locked.
 export default async function Wellness({ searchParams }: { searchParams: Promise<{ site?: string; round?: string; day?: string }> }) {
@@ -25,7 +24,6 @@ export default async function Wellness({ searchParams }: { searchParams: Promise
   ]);
   const done = new Map((today ?? []).map((c) => [c.participant_id, c]));
   const rows = tents.filter((t) => t.status === "open").flatMap((t) => (inTent.get(t.id) ?? []).map((p) => ({ t, p })));
-  const checked = rows.filter((r) => done.has(r.p.id)).length;
   const groups = [...new Set(rows.map((r) => tentRow(r.t.code)))];
   const href = (o: { site?: string; round?: string; day?: string }) => `/ops/wellness?site=${o.site ?? site}&round=${o.round ?? round}&day=${o.day ?? day}`;
 
@@ -46,31 +44,28 @@ export default async function Wellness({ searchParams }: { searchParams: Promise
             ? <Link className="btn small" href={href({ day: addDays(clock.day, -1) })}>Yesterday</Link>
             : <Link className="btn small" href={href({ day: clock.day })}>Back to today</Link>}
         </div>
-        <div className="row">
-          <b className="grow">{ROUND_LABEL[round]}</b>
-          <span className={`tag ${checked === rows.length && rows.length ? "ok" : "warn"}`}>{checked} of {rows.length} checked</span>
-        </div>
+        <b>{ROUND_LABEL[round]}</b>
         {groups.length > 1 && <nav className="row" aria-label="Jump to row" style={{ gap: 4 }}>
           {groups.map((g) => <a key={g} className="btn small" href={`#row-${g}`}>{g}</a>)}
         </nav>}
         <Link href={`/ops/forms/roster?site=${site}&round=${round}`} className="muted" style={{ fontSize: ".85rem" }}>Print this roster</Link>
       </section>
 
-      <FilterList rows=".wrow" groups="section.card.list" placeholder="Search name, UID or tent" />
+      <FilterList rows=".wrow" groups="section.wgroup" placeholder="Search name, UID or tent" />
       {rows.length === 0 && <p className="muted">No one is housed at this site right now. Tents are on the <Link href={`/ops/tents?site=${site}`}>Roster</Link>.</p>}
-      {groups.map((g) => (
-        <section key={g} id={`row-${g}`} className="card list" style={{ scrollMarginTop: 70 }}>
-          <h2 className="section-title">Row {g}</h2>
-          {rows.filter((r) => tentRow(r.t.code) === g).map(({ t, p }) => {
-            const c = done.get(p.id);
-            return (
-              <WellnessRow key={`${p.id}-${day}-${round}`} tent={t.code} name={p.full_name} uid={p.uid} streak={streak(p.id).streak}
-                initial={(c?.status as "present") ?? null} initialNote={c?.note ?? ""}
-                save={saveCheck.bind(null, p.id, day, round)} saveNote={saveCheckNote.bind(null, p.id, day, round)} />
-            );
-          })}
-        </section>
-      ))}
+      <WellnessBoard key={`${site}-${day}-${round}`} day={day} round={round} rows={rows.map(({ t, p }) => {
+        const c = done.get(p.id);
+        return { pid: p.id, tent: t.code, group: tentRow(t.code), name: p.full_name, uid: p.uid, streak: streak(p.id).streak, status: (c?.status as WRow["status"]) ?? null, note: c?.note ?? "" };
+      })} />
+      <details className="card no-print">
+        <summary>Where do the checks go?</summary>
+        <ul className="checks muted" style={{ fontSize: ".9rem", marginTop: 8 }}>
+          <li>Each tap saves right away with who checked and the time.</li>
+          <li>&quot;Not here&quot; twice in a row flags the person (Today, Roster, Map dot). Three or more alerts Leads and Admins to follow up. &quot;Here&quot; resets it; &quot;Locked&quot; doesn&apos;t count either way.</li>
+          <li>The counts go into Today, the shift handoff for Teams, and the client&apos;s tent page.</li>
+          <li>The full history (last 30 days) downloads as Excel or PDF: <Link href="/ops/export?list=wellness&format=xlsx">Excel</Link> · <Link href="/ops/export?list=wellness&format=pdf">PDF</Link>.</li>
+        </ul>
+      </details>
     </>
   );
 }

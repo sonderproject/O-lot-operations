@@ -1,0 +1,146 @@
+"use client";
+import { useMemo, useState, useTransition } from "react";
+import { Check, ChevronsDown, Eye, EyeOff, Lock, UserX, CheckCheck } from "lucide-react";
+import { saveCheck, saveCheckNote, saveRestHere } from "@/lib/ops/wellness-actions";
+
+type Status = "present" | "not_present" | "locked";
+export type WRow = { pid: string; tent: string; group: string; name: string; uid: string; streak: number; status: Status | null; note: string };
+const LABEL: Record<Status, string> = { present: "Here", not_present: "Not here", locked: "Locked" };
+
+/**
+ * The wellness round (owner, 2026-12-18: "a lot of clients to check every morning, make it as easy as
+ * possible"). One tap per person saves in the background; "Rest of row here" marks everyone left in a
+ * row as Here in one tap; "Hide checked" shrinks the list as you go; "Next" jumps to who's left.
+ */
+export default function WellnessBoard({ rows: initial, day, round }: { rows: WRow[]; day: string; round: string }) {
+  const [st, setSt] = useState<Record<string, Status | null>>(() => Object.fromEntries(initial.map((r) => [r.pid, r.status])));
+  const [hide, setHide] = useState(false);
+  const [busy, setBusy] = useState<Record<string, boolean>>({});
+  const [err, setErr] = useState<string | null>(null);
+  const [, start] = useTransition();
+  const groups = useMemo(() => [...new Set(initial.map((r) => r.group))], [initial]);
+  const total = initial.length;
+  const vals = Object.values(st);
+  const n = { present: vals.filter((v) => v === "present").length, not_present: vals.filter((v) => v === "not_present").length, locked: vals.filter((v) => v === "locked").length };
+  const done = n.present + n.not_present + n.locked;
+  const left = total - done;
+
+  const pick = (r: WRow, s: Status) => {
+    const before = st[r.pid];
+    if (before === s || busy[r.pid]) return;
+    setSt((m) => ({ ...m, [r.pid]: s })); setErr(null);
+    setBusy((b) => ({ ...b, [r.pid]: true }));
+    start(async () => {
+      const res = await saveCheck(r.pid, day, round, s).catch(() => ({ ok: false }));
+      setBusy((b) => ({ ...b, [r.pid]: false }));
+      if (!res.ok) { setSt((m) => ({ ...m, [r.pid]: before })); setErr(`Tent ${r.tent} didn't save. Check your signal and tap again.`); }
+    });
+  };
+
+  const restHere = (g: string) => {
+    const todo = initial.filter((r) => r.group === g && !st[r.pid]);
+    if (!todo.length || !window.confirm(`Mark the ${todo.length} ${todo.length === 1 ? "person" : "people"} left in Row ${g} as Here?`)) return;
+    const ids = todo.map((r) => r.pid);
+    setSt((m) => ({ ...m, ...Object.fromEntries(ids.map((id) => [id, "present" as Status])) })); setErr(null);
+    start(async () => {
+      const res = await saveRestHere(ids, day, round).catch(() => ({ ok: false, saved: [] as string[] }));
+      if (!res.ok) { setSt((m) => ({ ...m, ...Object.fromEntries(ids.map((id) => [id, null])) })); setErr(`Row ${g} didn't save. Check your signal and tap again.`); }
+    });
+  };
+
+  const next = () => {
+    const el = [...document.querySelectorAll<HTMLElement>(".wrow:not(.done)")].find((x) => !x.hidden && x.offsetParent !== null);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    el?.querySelector<HTMLButtonElement>(".wbtn")?.focus({ preventScroll: true });
+  };
+
+  const missedList = initial.filter((r) => st[r.pid] === "not_present");
+  const lockedList = initial.filter((r) => st[r.pid] === "locked");
+
+  return (
+    <div className={`wboard${hide ? " hide-done" : ""}`}>
+      <div className="wbar no-print" role="status" aria-live="polite">
+        <div className="row" style={{ gap: 8 }}>
+          <b className="wcount">{done}<span className="muted"> / {total}</span></b>
+          <span className="grow wsplit">
+            <span className="wpill present"><Check size={13} aria-hidden="true" />{n.present}</span>
+            <span className="wpill not_present"><UserX size={13} aria-hidden="true" />{n.not_present}</span>
+            <span className="wpill locked"><Lock size={13} aria-hidden="true" />{n.locked}</span>
+          </span>
+          <button type="button" className="btn small" onClick={() => setHide((h) => !h)} aria-pressed={hide}>{hide ? <Eye size={15} aria-hidden="true" /> : <EyeOff size={15} aria-hidden="true" />} {hide ? "Show all" : "Hide checked"}</button>
+          {left > 0 && <button type="button" className="btn small primary" onClick={next}><ChevronsDown size={15} aria-hidden="true" /> Next</button>}
+        </div>
+        <div className="meter" aria-hidden="true">
+          <i className="present" style={{ width: `${total ? (n.present / total) * 100 : 0}%` }} />
+          <i className="not_present" style={{ width: `${total ? (n.not_present / total) * 100 : 0}%` }} />
+          <i className="locked" style={{ width: `${total ? (n.locked / total) * 100 : 0}%` }} />
+        </div>
+        {err && <div className="err" style={{ marginTop: 6 }}>{err}</div>}
+      </div>
+
+      {total > 0 && left === 0 && (
+        <section className="card wdone">
+          <div className="row"><CheckCheck size={22} aria-hidden="true" /><b className="grow">Round complete. Everyone is checked.</b></div>
+        </section>
+      )}
+
+      {groups.map((g) => {
+        const list = initial.filter((r) => r.group === g);
+        const rest = list.filter((r) => !st[r.pid]).length;
+        return (
+          <section key={g} id={`row-${g}`} className={`card list wgroup${rest ? "" : " rowdone"}`} style={{ scrollMarginTop: 140 }}>
+            <div className="row whead">
+              <h2 className="section-title grow">Row {g}</h2>
+              <span className={`tag ${rest ? "soon" : "ok"}`}>{rest ? `${rest} left` : "Done"}</span>
+              {rest > 1 && <button type="button" className="btn small" onClick={() => restHere(g)}><CheckCheck size={15} aria-hidden="true" /> Rest here</button>}
+            </div>
+            {list.map((r) => <Row key={r.pid} r={r} s={st[r.pid]} busy={!!busy[r.pid]} pick={pick} day={day} round={round} />)}
+          </section>
+        );
+      })}
+
+      {(missedList.length > 0 || lockedList.length > 0) && (
+        <section className="card list">
+          <h2 className="section-title">This round&apos;s follow-ups</h2>
+          {missedList.map((r) => <div key={r.pid} className="li row"><span className="tentcode">{r.tent}</span><span className="grow">{r.name}</span><span className={`tag ${r.streak + 1 >= 3 ? "urgent" : r.streak + 1 >= 2 ? "warn" : ""}`}>Not here{r.streak + 1 >= 2 ? ` · ${r.streak + 1} in a row` : ""}</span></div>)}
+          {lockedList.map((r) => <div key={r.pid} className="li row"><span className="tentcode">{r.tent}</span><span className="grow">{r.name}</span><span className="tag warn">Locked</span></div>)}
+        </section>
+      )}
+    </div>
+  );
+}
+
+function Row({ r, s, busy, pick, day, round }: { r: WRow; s: Status | null; busy: boolean; pick: (r: WRow, s: Status) => void; day: string; round: string }) {
+  const [note, setNote] = useState(r.note);
+  const [saved, setSaved] = useState<"" | "ok" | "err">("");
+  const [, start] = useTransition();
+  const missed = r.streak + (s === "not_present" && r.status !== "not_present" ? 1 : 0) - (s === "present" && r.status === "not_present" ? 1 : 0);
+  return (
+    <div className={`li wrow${s ? ` done is-${s}` : ""}`} data-q={`${r.tent} ${r.name} ${r.uid}`}>
+      <div className="row" style={{ gap: 10 }}>
+        <span className="tentcode">{r.tent}</span>
+        <span className="grow wname"><b>{r.name}</b>{r.uid && <span className="muted"> · {r.uid}</span>}
+          {r.streak >= 3 ? <span className="tag urgent">{r.streak} missed</span> : r.streak === 2 ? <span className="tag warn">2 missed</span> : null}</span>
+      </div>
+      <div className="wbtns" role="group" aria-label={`Check for tent ${r.tent}`}>
+        {(["present", "not_present", "locked"] as Status[]).map((k) => (
+          <button key={k} type="button" className={`wbtn ${k}${s === k ? " on" : ""}`} aria-pressed={s === k} aria-busy={busy} onClick={() => pick(r, k)}>
+            {k === "present" ? <Check size={17} aria-hidden="true" /> : k === "not_present" ? <UserX size={17} aria-hidden="true" /> : <Lock size={16} aria-hidden="true" />}{LABEL[k]}
+          </button>
+        ))}
+      </div>
+      {s === "not_present" && missed >= 2 && <div className="flag" style={{ marginTop: 6 }}>{missed >= 3 ? `${missed} missed in a row: tell a lead or the program manager.` : "2 missed in a row: flagged."}</div>}
+      {s && (
+        <details className="wnote">
+          <summary className="muted">{note ? "Edit tent note" : "Add tent note"}</summary>
+          <form onSubmit={(e) => { e.preventDefault(); start(async () => { const res = await saveCheckNote(r.pid, day, round, note).catch(() => ({ ok: false })); setSaved(res.ok ? "ok" : "err"); }); }} className="row" style={{ marginTop: 6 }}>
+            <input className="input grow" value={note} maxLength={300} onChange={(e) => { setNote(e.target.value); setSaved(""); }} placeholder="Tent condition, e.g. needs a new tarp" />
+            <button className="btn small">{saved === "ok" ? "Saved" : "Save"}</button>
+          </form>
+          {saved === "err" && <div className="err" style={{ marginTop: 6 }}>Didn&apos;t save. Try again.</div>}
+          <p className="muted" style={{ margin: "4px 0 0", fontSize: ".8rem" }}>Tent condition only. No health details.</p>
+        </details>
+      )}
+    </div>
+  );
+}
