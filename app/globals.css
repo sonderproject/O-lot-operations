@@ -672,3 +672,8 @@ body::before{background:var(--bg)!important}
 }
 :root[data-theme=dark]{color-scheme:dark}
 .top{padding-top:env(safe-area-inset-top)}.top-in{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+
+/* Supplies: Good / Low / Out per item (owner, 2026-12-18) */
+.sstat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sstat .wbtn{min-height:46px;font-size:.9rem}
+.supply-row.st-out,.supply-row.st-low{padding-left:12px}.supply-row.st-out{box-shadow:inset 3px 0 0 var(--urgent)}.supply-row.st-low{box-shadow:inset 3px 0 0 var(--warn)}
+.sstat .wbtn{min-height:44px;box-shadow:none}.sstat .wbtn.on.present{background:color-mix(in srgb,var(--forest) 12%,var(--surface));color:var(--forest);border-color:color-mix(in srgb,var(--forest) 45%,var(--line));box-shadow:none}

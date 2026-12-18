@@ -99,9 +99,11 @@ async function wellness(sb: Sb, meta: string): Promise<ExportTable> {
 }
 
 async function supplies(sb: Sb, meta: string): Promise<ExportTable> {
-  const { data } = await sb.from("supplies").select("name,kind,site_code,location,unit,on_hand,low_at,note,active").order("kind").order("name");
-  const body = (data ?? []).map((s) => [s.name, s.kind === "operational" ? "Operational" : "Participant", s.site_code ?? "Both", s.location, s.unit, String(s.on_hand), String(s.low_at), s.on_hand <= s.low_at ? "Low" : "", s.active ? "" : "Hidden", s.note]);
-  return { title: "Supplies", meta: `${meta} · ${body.length} items`, headers: ["Item", "Type", "Site", "Kept at", "Unit", "On hand", "Low at", "Low?", "Hidden", "Note"], body };
+  const { data } = await sb.from("supplies").select("name,kind,site_code,location,unit,on_hand,low_at,note,active,status,sort").order("kind").order("sort").order("name");
+  const GROUP: Record<string, string> = { staff: "Staff items", maintenance: "Maintenance items", client: "Client items", participant: "Participant", operational: "Operational" };
+  const STATUS: Record<string, string> = { good: "Good to go", low: "Running low", out: "Out" };
+  const body = (data ?? []).map((s) => [s.name, GROUP[s.kind] ?? s.kind, STATUS[s.status] ?? "", s.site_code ?? "Both", s.location, s.unit, String(s.on_hand), String(s.low_at), s.active ? "" : "Hidden", s.note]);
+  return { title: "Supplies", meta: `${meta} · ${body.length} items`, headers: ["Item", "Group", "Status", "Site", "Kept at", "Unit", "On hand", "Low at", "Hidden", "Note"], body };
 }
 
 async function tasks(sb: Sb, meta: string): Promise<ExportTable> {

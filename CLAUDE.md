@@ -150,3 +150,7 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 
 ## Phone thumb layout (owner, 2026-12-18: "bottom nav bar gets cut off… think of hand placement, the thumb")
 - `viewport-fit=cover` (`app/layout.tsx`) so iPhones report the home-bar space; the docked tab bar pads below itself by at least 10px or the home bar, whichever is bigger (`--tabs-safe`). Tabs are 62px tall, 24px icons, 12.5px bold labels; page bottoms, the wellness bulk/undo bars and the Menu sheet all clear the bar. Small buttons are at least 44px tall on phones; tick boxes 36px. Last block in `app/globals.css` ("Thumb pass"). Keep main actions low on the screen where the thumb rests.
+
+## Supplies: Good / Low / Out (owner, 2026-12-18)
+- Staff tap **Good / Low / Out** per item (`components/ops/SupplyStatus.tsx`, `setSupplyStatus`); "Needs ordering" at the top lists Out then Low with who and when. Counting (− / +), low-at level, edit and hide stay under "Count or edit" (optional).
+- Items and groups come from the org's Weekly Tool Inventory Form (`db/migrations/20261223_supplies_status.sql`): Staff items 28, Maintenance items 28, Client items 27, in the form's order ("Other" lines not loaded; add items on the page). Old participant/operational types still work for items that use them. Export has Group and Status.

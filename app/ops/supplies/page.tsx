@@ -3,23 +3,31 @@ import FilterList from "@/components/ops/FilterList";
 import ChoiceField from "@/components/ops/ChoiceField";
 import { loadChoices } from "@/lib/ops/choices";
 import { redirect } from "next/navigation";
-import { Minus, Plus } from "lucide-react";
+import { Briefcase, Minus, Package, Plus, ShoppingCart, Wrench } from "lucide-react";
+import PageHead from "@/components/ui/PageHead";
+import SectionHead from "@/components/ui/SectionHead";
+import SupplyStatus from "@/components/ops/SupplyStatus";
 import { requireUser } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
 
 // Everyone signed in adds and changes supplies (owner's decision, 2026-12-16).
 // Every change is in the activity log through the table's audit trigger.
 
+type Kind = "staff" | "maintenance" | "client" | "participant" | "operational";
 type Supply = {
-  id: string; name: string; kind: "participant" | "operational"; site_code: string | null; location: string;
+  id: string; name: string; kind: Kind; site_code: string | null; location: string;
   unit: string; on_hand: number; low_at: number; note: string; active: boolean; updated_at: string;
+  status: "good" | "low" | "out"; status_at: string | null; updated_by: string | null; sort: number;
 };
-const KIND_LABEL = { participant: "Participant supplies", operational: "Operational supplies" } as const;
-const KINDS = ["participant", "operational"] as const;
+// Groups from the org's Weekly Tool Inventory Form; the first two types are kept for older items.
+const KIND_LABEL: Record<Kind, string> = { staff: "Staff items", maintenance: "Maintenance items", client: "Client items", participant: "Participant supplies", operational: "Operational supplies" };
+const KINDS: Kind[] = ["staff", "maintenance", "client", "participant", "operational"];
+const TZ = "America/Los_Angeles";
+const when = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: TZ, weekday: "short", hour: "numeric", minute: "2-digit" });
 
 const text = (fd: FormData, k: string, max: number) => String(fd.get(k) ?? "").trim().slice(0, max);
 const count = (fd: FormData, k: string) => Math.max(0, Math.min(1_000_000, Math.floor(Number(fd.get(k)) || 0)));
-const kindOf = (v: unknown) => (v === "operational" ? "operational" : "participant");
+const kindOf = (v: unknown): Kind => (KINDS.includes(v as Kind) ? (v as Kind) : "client");
 function done(msg?: string): never { revalidatePath("/ops/supplies"); redirect(`/ops/supplies${msg ? `?${msg}` : ""}`); }
 
 async function addSupply(fd: FormData) {
@@ -73,25 +81,29 @@ export default async function Supplies({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const msg = sp.err ? MSG[`err=${sp.err}`] : sp.ok ? MSG[`ok=${sp.ok}`] : null;
   const sb = await supabase();
-  const [{ data: rows }, { data: siteRows }, choices] = await Promise.all([
-    sb.from("supplies").select("id,name,kind,site_code,location,unit,on_hand,low_at,note,active,updated_at").order("name"),
+  const [{ data: rows }, { data: siteRows }, choices, { data: people }] = await Promise.all([
+    sb.from("supplies").select("id,name,kind,site_code,location,unit,on_hand,low_at,note,active,updated_at,status,status_at,updated_by,sort").order("sort").order("name"),
     sb.from("sites").select("code,name,active").order("sort"),
     loadChoices(sb),
+    sb.from("profiles").select("id,full_name"),
   ]);
+  const who = new Map((people ?? []).map((p) => [p.id, (p.full_name as string) || "staff"]));
   const items = (rows ?? []) as Supply[];
   const sites = (siteRows ?? []).filter((s) => s.active);
   const siteName = new Map((siteRows ?? []).map((s) => [s.code, s.name]));
   const live = items.filter((i) => i.active);
   const hidden = items.filter((i) => !i.active);
   const isLow = (i: Supply) => i.low_at > 0 && i.on_hand <= i.low_at;
-  const low = live.filter(isLow);
+  const outList = live.filter((i) => i.status === "out");
+  const lowList = live.filter((i) => i.status === "low");
+  const stamp = (i: Supply) => (i.status_at ? `${i.status === "out" ? "Out" : i.status === "low" ? "Low" : "Good"} since ${when(i.status_at)} · ${who.get(i.updated_by ?? "") ?? "staff"}` : "");
   const where = (i: Supply) => [i.site_code ? siteName.get(i.site_code) : "Both sites", i.location].filter(Boolean).join(" · ");
 
   const fields = (i?: Supply) => (
     <>
       <label>Item<input className="input" name="name" required maxLength={80} defaultValue={i?.name} placeholder="e.g. Blankets" /></label>
       <div className="row">
-        <label className="grow">Type<select name="kind" defaultValue={i?.kind ?? "participant"}>{KINDS.map((k) => <option key={k} value={k}>{k === "participant" ? "Participant" : "Operational"}</option>)}</select></label>
+        <label className="grow">Group<select name="kind" defaultValue={i?.kind ?? "client"}>{KINDS.filter((k) => k === i?.kind || !["participant", "operational"].includes(k)).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}</select></label>
         <label className="grow">Site<select name="site" defaultValue={i?.site_code ?? ""}><option value="">Both sites</option>{sites.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}</select></label>
       </div>
       <div className="row">
@@ -107,39 +119,55 @@ export default async function Supplies({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <div><div className="eyebrow">Storage</div><h1 className="page-title">Supplies</h1></div>
+      <PageHead icon={Package} area="shelter" eyebrow={`${outList.length} out · ${lowList.length} running low`} title="Supplies"
+        sub="Tap Good, Low or Out for each item. What's low or out shows at the top for whoever orders." />
       {msg && <div className={sp.err ? "err" : "flag"}>{msg}</div>}
-      {low.length > 0 && <div className="err">Running low: {low.map((i) => `${i.name} (${i.on_hand})`).join(", ")}.</div>}
 
-      <FilterList rows=".card.list > .li" groups="section.stack" placeholder="Search supplies or where they are kept" />
+      {(outList.length > 0 || lowList.length > 0) && (
+        <section className="card list">
+          <SectionHead icon={ShoppingCart} tone="warn" title={`Needs ordering (${outList.length + lowList.length})`} />
+          {[...outList, ...lowList].map((i) => (
+            <div key={i.id} className="li row">
+              <span className={`tag ${i.status === "out" ? "urgent" : "warn"}`}>{i.status === "out" ? "Out" : "Low"}</span>
+              <span className="grow"><b>{i.name}</b> <span className="muted">· {KIND_LABEL[i.kind]}</span><br /><span className="muted" style={{ fontSize: ".85rem" }}>{stamp(i)}</span></span>
+            </div>
+          ))}
+        </section>
+      )}
+
+      <FilterList rows=".card.list > .li.supply-row" groups="section.sgroup" placeholder="Search supplies" />
       {KINDS.map((k) => {
         const list = live.filter((i) => i.kind === k);
+        if (!list.length && (k === "participant" || k === "operational")) return null;
         return (
-          <section key={k} className="stack">
-            <h2 className="section-title">{KIND_LABEL[k]}</h2>
-            {list.length === 0 ? <p className="muted" style={{ margin: 0 }}>Nothing here yet. Add an item below.</p> : (
-              <div className="card list">{list.map((i) => (
-                <div key={i.id} className="li">
-                  <div className="row">
-                    <span className="grow"><b>{i.name}</b> {isLow(i) && <span className="tag">Low</span>}<br />
-                      <span className="muted" style={{ fontSize: ".85rem" }}>{where(i)}</span></span>
+          <section key={k} className="sgroup card list">
+            <SectionHead icon={k === "maintenance" ? Wrench : k === "staff" ? Briefcase : Package} tone="forest" title={KIND_LABEL[k]} />
+            {list.length === 0 && <p className="muted li" style={{ margin: 0 }}>Nothing here yet. Add an item below.</p>}
+            {list.map((i) => (
+              <div key={i.id} className={`li supply-row st-${i.status}`}>
+                <div className="row" style={{ marginBottom: 4 }}>
+                  <span className="grow"><b>{i.name}</b> {isLow(i) && i.status === "good" && <span className="tag">Count low</span>}
+                    {(where(i) !== "Both sites" || i.status_at) && <><br /><span className="muted" style={{ fontSize: ".85rem" }}>{[where(i) !== "Both sites" ? where(i) : "", stamp(i)].filter(Boolean).join(" · ")}</span></>}</span>
+                </div>
+                <SupplyStatus id={i.id} name={i.name} status={i.status} />
+                {i.note && <p className="muted" style={{ margin: ".35rem 0 0", fontSize: ".85rem" }}>{i.note}</p>}
+                <details>
+                  <summary className="muted" style={{ fontSize: ".85rem" }}>Count or edit</summary>
+                  <div className="row" style={{ margin: ".5rem 0" }}>
                     <form action={bump.bind(null, i.id, -1)}><button className="btn small" aria-label={`One less ${i.name}`}><Minus size={16} /></button></form>
                     <span style={{ minWidth: 56, textAlign: "center" }}><b>{i.on_hand}</b>{i.unit && <><br /><span className="muted" style={{ fontSize: ".8rem" }}>{i.unit}</span></>}</span>
                     <form action={bump.bind(null, i.id, 1)}><button className="btn small" aria-label={`One more ${i.name}`}><Plus size={16} /></button></form>
+                    <span className="muted grow" style={{ fontSize: ".85rem" }}>Counting is optional.</span>
                   </div>
-                  {i.note && <p className="muted" style={{ margin: ".25rem 0 0", fontSize: ".85rem" }}>{i.note}</p>}
-                  <details>
-                    <summary className="muted" style={{ fontSize: ".85rem" }}>Edit</summary>
-                    <form action={saveSupply.bind(null, i.id)} className="stack" style={{ marginTop: ".5rem" }}>
-                      {fields(i)}
-                      <label>Note<input className="input" name="note" maxLength={300} defaultValue={i.note} placeholder="e.g. More coming Friday" /></label>
-                      <button className="btn primary">Save</button>
-                    </form>
-                    <form action={setActive.bind(null, i.id, false)} style={{ marginTop: ".5rem" }}><button className="btn small danger">Hide this item</button></form>
-                  </details>
-                </div>
-              ))}</div>
-            )}
+                  <form action={saveSupply.bind(null, i.id)} className="stack" style={{ marginTop: ".5rem" }}>
+                    {fields(i)}
+                    <label>Note<input className="input" name="note" maxLength={300} defaultValue={i.note} placeholder="e.g. More coming Friday" /></label>
+                    <button className="btn primary">Save</button>
+                  </form>
+                  <form action={setActive.bind(null, i.id, false)} style={{ marginTop: ".5rem" }}><button className="btn small danger">Hide this item</button></form>
+                </details>
+              </div>
+            ))}
           </section>
         );
       })}

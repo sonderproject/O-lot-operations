@@ -19,7 +19,7 @@ export const NAV: Record<NavKey, NavItem> = {
   map: { key: "map", href: "/ops/tents/map", label: "Map", area: "shelter", hint: "Site map. Tap a bed to see who is in it" },
   rounds: { key: "rounds", href: "/ops/rounds", label: "Rounds", area: "shelter", hint: "Log each site round with a photo" },
   laundry: { key: "laundry", href: "/ops/laundry", label: "Laundry", area: "shelter", hint: "Bags dropped off, washed and handed out" },
-  supplies: { key: "supplies", href: "/ops/supplies", label: "Supplies", area: "shelter", hint: "Count what is on hand" },
+  supplies: { key: "supplies", href: "/ops/supplies", label: "Supplies", area: "shelter", hint: "Tap Good, Low or Out for each item" },
   records: { key: "records", href: "/ops/records", label: "Records", area: "clients", hint: "Services, appointments, housing and other trackers" },
   forms: { key: "forms", href: "/ops/forms", label: "Forms", area: "clients", hint: "Print forms, notices and the wellness roster" },
   schedule: { key: "schedule", href: "/ops/schedule", label: "Schedule", area: "staff", hint: "Who works which shift" },
