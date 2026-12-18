@@ -154,3 +154,7 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 ## Supplies: Good / Low / Out (owner, 2026-12-18)
 - Staff tap **Good / Low / Out** per item (`components/ops/SupplyStatus.tsx`, `setSupplyStatus`); "Needs ordering" at the top lists Out then Low with who and when. Counting (− / +), low-at level, edit and hide stay under "Count or edit" (optional).
 - Items and groups come from the org's Weekly Tool Inventory Form (`db/migrations/20261223_supplies_status.sql`): Staff items 28, Maintenance items 28, Client items 27, in the form's order ("Other" lines not loaded; add items on the page). Old participant/operational types still work for items that use them. Export has Group and Status.
+
+## Alerts (owner, 2026-12-18)
+- `/ops/alerts` (Menu → Daily), Lead and Admin only (staff get 404). Lists supplies staff marked Low or Out (Out first, who and when). "Ordered" moves an item to "Ordered, waiting" (undo button); it clears when staff tap Good (`markOrdered`, `supplies.ordered_at/ordered_by`, `db/migrations/20261224_supplies_ordered.sql`).
+- Badge with the open count on Menu and the Alerts item, plus a red card on Today for Lead/Admin. In-app only: no phone push or email notifications.

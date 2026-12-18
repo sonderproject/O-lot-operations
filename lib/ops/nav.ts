@@ -4,7 +4,7 @@ import { ROUNDS_ON } from "@/lib/ops/features";
 // everything else sits in the Menu, grouped. One list drives the phone tab bar, the Menu
 // sheet and the computer top bar, so they never disagree.
 
-export type NavKey = "today" | "tasks" | "posts" | "handoff" | "wellness" | "tents" | "map" | "supplies" | "records" | "forms" | "schedule" | "coverage" | "team" | "activity" | "admin" | "resources" | "guide" | "impact" | "rounds" | "laundry";
+export type NavKey = "today" | "tasks" | "posts" | "handoff" | "wellness" | "tents" | "map" | "supplies" | "records" | "forms" | "schedule" | "coverage" | "team" | "activity" | "admin" | "resources" | "guide" | "impact" | "rounds" | "laundry" | "alerts";
 export type NavArea = "daily" | "shelter" | "clients" | "staff" | "admin";
 export type NavItem = { key: NavKey; href: string; label: string; area: NavArea; hint: string };
 export type NavWho = { admin: boolean; lead: boolean; position: "shelter_staff" | "case_manager" | null };
@@ -28,6 +28,7 @@ export const NAV: Record<NavKey, NavItem> = {
   activity: { key: "activity", href: "/ops/activity", label: "Activity", area: "admin", hint: "Who changed what, and every export" },
   admin: { key: "admin", href: "/ops/admin", label: "Admin panel", area: "admin", hint: "Documents, notices, tasks and accounts" },
   resources: { key: "resources", href: "/ops/resources", label: "Resources", area: "clients", hint: "Where to refer a client for a need" },
+  alerts: { key: "alerts", href: "/ops/alerts", label: "Alerts", area: "daily", hint: "What needs a Lead or Admin: supplies low or out" },
   impact: { key: "impact", href: "/ops/impact", label: "Impact", area: "daily", hint: "The team's work in numbers, for meetings and reports" },
   guide: { key: "guide", href: "/ops/guide", label: "Team Guide", area: "staff", hint: "Expectations, rules and what to keep in mind" },
 };
@@ -42,7 +43,7 @@ export function tabsFor(w: NavWho): NavKey[] {
 /** Menu groups, filtered to what this person may open. */
 export function groupsFor(w: NavWho): { title: string; items: NavKey[] }[] {
   const g: { title: string; items: NavKey[] }[] = [
-    { title: "Daily", items: ["today", "tasks", "posts", ...(w.lead || w.admin ? ["handoff" as const] : []), "impact"] },
+    { title: "Daily", items: ["today", "tasks", "posts", ...(w.lead || w.admin ? ["handoff" as const, "alerts" as const] : []), "impact"] },
     { title: "Shelter", items: ["wellness", "tents", "map", ...(ROUNDS_ON ? ["rounds" as const] : []), "laundry", "supplies"] },
     { title: "Clients", items: ["records", "resources", "forms"] },
     { title: "Staff", items: ["guide", "schedule", "coverage"] },

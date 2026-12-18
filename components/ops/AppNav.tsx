@@ -3,13 +3,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Home, CalendarDays, CalendarRange, LayoutGrid, MessageSquareText, Users, ScrollText, Package, BedDouble, HeartPulse, Printer, ListChecks, FolderOpen, Map as MapIcon, Footprints, Shirt, Menu, X, Search, Plus, LogOut, ShieldCheck, LifeBuoy, BookOpen, Award } from "lucide-react";
+import { Home, CalendarDays, CalendarRange, LayoutGrid, MessageSquareText, Users, ScrollText, Package, BedDouble, HeartPulse, Printer, ListChecks, FolderOpen, Map as MapIcon, Footprints, Shirt, BellRing, Menu, X, Search, Plus, LogOut, ShieldCheck, LifeBuoy, BookOpen, Award } from "lucide-react";
 import { AREA_LABEL, NAV, activeKey, groupsFor, quickAdd, tabsFor, type NavKey, type NavWho } from "@/lib/ops/nav";
 import { searchIndex, type SearchHit } from "@/lib/ops/nav-actions";
 
 const ICON: Record<NavKey, typeof Home> = {
   today: Home, tasks: ListChecks, posts: LayoutGrid, handoff: MessageSquareText, wellness: HeartPulse, tents: BedDouble, map: MapIcon,
-  supplies: Package, records: FolderOpen, forms: Printer, schedule: CalendarDays, coverage: CalendarRange, team: Users, activity: ScrollText, admin: ShieldCheck, resources: LifeBuoy, guide: BookOpen, impact: Award, rounds: Footprints, laundry: Shirt,
+  supplies: Package, records: FolderOpen, forms: Printer, schedule: CalendarDays, coverage: CalendarRange, team: Users, activity: ScrollText, admin: ShieldCheck, resources: LifeBuoy, guide: BookOpen, impact: Award, alerts: BellRing, rounds: Footprints, laundry: Shirt,
 };
 
 /**
@@ -17,7 +17,7 @@ const ICON: Record<NavKey, typeof Home> = {
  * the person's four tabs plus Menu; computers get the same four in the top bar plus Menu. The Menu
  * sheet holds jump-to search, quick add and every page in groups.
  */
-export default function AppNav({ who, pending, signOut }: { who: NavWho; pending: number; signOut: () => Promise<void> }) {
+export default function AppNav({ who, pending, alerts = 0, signOut }: { who: NavWho; pending: number; alerts?: number; signOut: () => Promise<void> }) {
   const path = usePathname();
   const on = activeKey(path);
   const tabs = tabsFor(who);
@@ -50,7 +50,7 @@ export default function AppNav({ who, pending, signOut }: { who: NavWho; pending
     return [...pages, ...rest].slice(0, 30);
   }, [q, hits, who]);
 
-  const badge = (k: NavKey) => k === "handoff" && pending > 0 ? <span className="badge">{pending}</span> : null;
+  const badge = (k: NavKey) => k === "handoff" && pending > 0 ? <span className="badge">{pending}</span> : k === "alerts" && alerts > 0 ? <span className="badge">{alerts}</span> : null;
 
   return (
     <>
@@ -59,7 +59,7 @@ export default function AppNav({ who, pending, signOut }: { who: NavWho; pending
           <Link key={k} href={NAV[k].href} className={`nav${on === k ? " on" : ""}`}><I size={16} />{NAV[k].label}{badge(k)}</Link>
         ); })}
         <button type="button" className={`nav${open || (on && !tabs.includes(on)) ? " on" : ""}`} onClick={() => openMenu()} aria-expanded={open}>
-          <Menu size={16} />Menu{!tabs.includes("handoff") && pending > 0 && <span className="badge">{pending}</span>}
+          <Menu size={16} />Menu{(!tabs.includes("handoff") ? pending : 0) + alerts > 0 && <span className="badge">{(!tabs.includes("handoff") ? pending : 0) + alerts}</span>}
         </button>
       </nav>
       <button type="button" className="iconbtn" aria-label="Search beds and clients" onClick={() => openMenu(true)}><Search size={18} /></button>
@@ -71,7 +71,7 @@ export default function AppNav({ who, pending, signOut }: { who: NavWho; pending
           <Link key={k} href={NAV[k].href} className={`tab${on === k ? " on" : ""}`}><I size={22} /><span>{NAV[k].label}</span></Link>
         ); })}
         <button type="button" className={`tab${open || (on && !tabs.includes(on)) ? " on" : ""}`} onClick={() => openMenu()} aria-expanded={open}>
-          <Menu size={22} /><span>Menu</span>{pending > 0 && <span className="badge dot">{pending}</span>}
+          <Menu size={22} /><span>Menu</span>{pending + alerts > 0 && <span className="badge dot">{pending + alerts}</span>}
         </button>
       </nav>
 

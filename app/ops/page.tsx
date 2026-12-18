@@ -40,7 +40,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const round = currentRound(clock.minutes);
   const taskDay = now.day; // the 3rd shift's tasks belong to the day it started, also after midnight
   const since = me.awaySince ?? null;
-  const [{ staff, patterns, shiftTypes }, events, { posts, sites }, assigns, note, handoffs, acks, tentData, roundChecks, taskRows, taskDone, { data: authors }, taskSkips, { data: changes }, { data: notices }] = await Promise.all([
+  const [{ staff, patterns, shiftTypes }, events, { posts, sites }, assigns, note, handoffs, acks, tentData, roundChecks, taskRows, taskDone, { data: authors }, taskSkips, { data: changes }, { data: notices }, { count: supplyAlerts }] = await Promise.all([
     loadBase(sb),
     loadEvents(sb, now.day, addDays(now.day, 6)),
     loadPosts(sb),
@@ -57,6 +57,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
     since ? sb.rpc("changes_since", { p_since: since }) : Promise.resolve({ data: [] as Change[] }),
     // Notice deadlines (declutter etc.; TOS ones only reach Admins, by RLS): open ones due within 3 days or late.
     sb.from("notice_serves").select("id,title,category,due_on,participant_id,participants(full_name,tent_id)").is("resolved_at", null).not("due_on", "is", null).lte("due_on", addDays(clock.day, 3)).order("due_on").limit(20),
+    handoffsOn ? sb.from("supplies").select("id", { count: "exact", head: true }).eq("active", true).neq("status", "good").is("ordered_at", null) : Promise.resolve({ count: 0 }),
   ]);
   // Wellness: progress on the current round, 2-miss flags for everyone, 3+ alerts for Lead/Admin.
   const openTent = new Map(tentData.tents.filter((t) => t.status === "open").map((t) => [t.id, t]));
@@ -122,6 +123,12 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       </SkyHero>
       {denied && <div className="err">That page isn&apos;t open to your account.</div>}
 
+      {handoffsOn && (supplyAlerts ?? 0) > 0 && (
+        <Link href="/ops/alerts" className="card tone tone-red row" style={{ textDecoration: "none" }}>
+          <BellRing size={20} aria-hidden />
+          <span className="grow"><b>{supplyAlerts} {supplyAlerts === 1 ? "supply needs" : "supplies need"} ordering</b><br /><span className="muted">Low or out. Open Alerts to mark them ordered.</span></span>
+        </Link>
+      )}
       {handoffs.data?.filter((h) => h.author_id !== me.id && !acked.has(h.id)).map((h) => (
         <section key={h.id} className="card tone tone-gold">
           <div className="row"><span className="eyebrow grow">Handoff · {dayLabel(h.day)} · {SHIFT_LABEL[h.shift as 1]} · {author.get(h.author_id)}</span></div>

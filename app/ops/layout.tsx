@@ -22,7 +22,10 @@ async function signOut() {
 export default async function OpsLayout({ children }: { children: React.ReactNode }) {
   const me = await requireUser();
   const handoffsOn = canHandoff(me);
-  const pending = handoffsOn ? await pendingHandoffs(await supabase(), me.id) : [];
+  const sb = await supabase();
+  const [pending, alerts] = handoffsOn
+    ? await Promise.all([pendingHandoffs(sb, me.id), sb.from("supplies").select("id", { count: "exact", head: true }).eq("active", true).neq("status", "good").is("ordered_at", null).then((r) => r.count ?? 0)])
+    : [[], 0];
   return (
     <>
       <Suspense fallback={null}><NavProgress /></Suspense>
@@ -30,7 +33,7 @@ export default async function OpsLayout({ children }: { children: React.ReactNod
         <Link href="/ops" className="brand"><span className="brand-mark" aria-hidden="true">O</span>O-lot Ops</Link>
         <span className="grow" />
         <ThemeToggle />
-        <AppNav who={{ admin: me.role === "admin", lead: me.role === "lead", position: me.position }} pending={pending.length} signOut={signOut} />
+        <AppNav who={{ admin: me.role === "admin", lead: me.role === "lead", position: me.position }} pending={pending.length} alerts={alerts} signOut={signOut} />
         <form action={signOut} className="desk-only"><button className="btn small">Sign out</button></form>
       </div></header>
       <AreaBar />
