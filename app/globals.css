@@ -645,3 +645,9 @@ body::before{background:var(--bg)!important}
 .bedtable{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
 .bedtable th,.bedtable td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line-subtle);white-space:nowrap}
 .bedtable th{font-weight:600;color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+
+/* Weak signal (2026-12-18): changes saved on the phone, waiting to send */
+.offbar{display:flex;align-items:center;gap:8px;max-width:760px;margin:6px auto 0;padding:8px 12px;border:1px solid #d9a441;border-left:3px solid #b7791f;border-radius:var(--radius,4px);background:#fff8e6;color:#4a3405;font-size:14px;line-height:1.35}
+[data-theme=dark] .offbar{background:#2b2210;color:#f3e2bb;border-color:#7a5a1c}
+.tick.queued{outline:2px dashed #b7791f;outline-offset:2px}
+.wqueued{margin:6px 0 0;font-size:13px;color:#7a4f07;font-weight:600}[data-theme=dark] .wqueued{color:#f3d08a}

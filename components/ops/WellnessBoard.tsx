@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Check, ChevronsDown, Eye, EyeOff, Lock, UserX, CheckCheck, ListChecks, Undo2, X } from "lucide-react";
 import { saveCheck, saveCheckNote, setChecks } from "@/lib/ops/wellness-actions";
+import { dequeue, enqueue, onQueueChange, readQueue } from "@/lib/ops/offline-queue";
 
 type Status = "present" | "not_present" | "locked";
 export type WRow = { pid: string; tent: string; group: string; name: string; uid: string; streak: number; status: Status | null; note: string };
@@ -23,6 +24,20 @@ export default function WellnessBoard({ rows: initial, day, round }: { rows: WRo
   const [undo, setUndo] = useState<{ label: string; prior: { pid: string; status: Status | null }[] } | null>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (undoTimer.current) clearTimeout(undoTimer.current); }, []);
+  // Taps saved on this phone with no signal show as made until they're sent.
+  useEffect(() => {
+    const mine = readQueue().filter((x) => x.k === "w" && x.day === day && x.round === round);
+    if (mine.length) setSt((m) => ({ ...m, ...Object.fromEntries(mine.map((x) => [x.k === "w" ? x.pid : "", x.k === "w" ? (x.status as Status | null) : null])) }));
+  }, [day, round]);
+  const [waiting, setWaiting] = useState(0);
+  useEffect(() => {
+    const c = () => setWaiting(readQueue().filter((x) => x.k === "w").length);
+    c(); return onQueueChange(c);
+  }, []);
+  // No signal (the request never reached the server): keep the tap on the phone and send it later.
+  const keep = (list: { pid: string; status: Status | null }[]) => enqueue(list.map((e) => ({ k: "w" as const, pid: e.pid, day, round, status: e.status, at: Date.now() })));
+  // Saved directly: drop any older copy still waiting on the phone, so it can't overwrite this later.
+  const sentNow = (pids: string[]) => dequeue(pids.map((pid) => ({ k: "w" as const, pid, day, round, status: null, at: Date.now() })));
   const [, start] = useTransition();
   const groups = useMemo(() => [...new Set(initial.map((r) => r.group))], [initial]);
   const total = initial.length;
@@ -37,9 +52,11 @@ export default function WellnessBoard({ rows: initial, day, round }: { rows: WRo
     setSt((m) => ({ ...m, [r.pid]: s })); setErr(null);
     setBusy((b) => ({ ...b, [r.pid]: true }));
     start(async () => {
-      const res = await saveCheck(r.pid, day, round, s).catch(() => ({ ok: false }));
+      const res = await saveCheck(r.pid, day, round, s).catch(() => null);
       setBusy((b) => ({ ...b, [r.pid]: false }));
-      if (!res.ok) { setSt((m) => ({ ...m, [r.pid]: before })); setErr(`Bed ${r.tent} didn't save. Check your signal and tap again.`); }
+      if (!res) { keep([{ pid: r.pid, status: s }]); return; }
+      sentNow([r.pid]);
+      if (!res.ok) { setSt((m) => ({ ...m, [r.pid]: before })); setErr(`Bed ${r.tent} didn't save. Refresh the page and tap again.`); }
     });
   };
 
@@ -49,8 +66,10 @@ export default function WellnessBoard({ rows: initial, day, round }: { rows: WRo
     const prior = ids.map((pid) => ({ pid, status: st[pid] ?? null }));
     setSt((m) => ({ ...m, ...Object.fromEntries(ids.map((id) => [id, s])) })); setErr(null);
     start(async () => {
-      const res = await setChecks(ids.map((pid) => ({ pid, status: s })), day, round).catch(() => ({ ok: false }));
-      if (!res.ok) { setSt((m) => ({ ...m, ...Object.fromEntries(prior.map((p) => [p.pid, p.status])) })); setErr("That didn't save. Check your signal and try again."); return; }
+      const res = await setChecks(ids.map((pid) => ({ pid, status: s })), day, round).catch(() => null);
+      if (!res) keep(ids.map((pid) => ({ pid, status: s })));
+      else sentNow(ids);
+      if (res && !res.ok) { setSt((m) => ({ ...m, ...Object.fromEntries(prior.map((p) => [p.pid, p.status])) })); setErr("That didn't save. Check your signal and try again."); return; }
       if (undoTimer.current) clearTimeout(undoTimer.current);
       setUndo({ label, prior });
       undoTimer.current = setTimeout(() => setUndo(null), 12000);
@@ -62,7 +81,9 @@ export default function WellnessBoard({ rows: initial, day, round }: { rows: WRo
     setUndo(null);
     setSt((m) => ({ ...m, ...Object.fromEntries(prior.map((p) => [p.pid, p.status])) }));
     start(async () => {
-      const res = await setChecks(prior, day, round).catch(() => ({ ok: false }));
+      const res = await setChecks(prior, day, round).catch(() => null);
+      if (!res) { keep(prior); return; }
+      sentNow(prior.map((p) => p.pid));
       if (!res.ok) setErr("Undo didn't go through. Change those people one by one, or ask a lead.");
     });
   };
@@ -107,6 +128,7 @@ export default function WellnessBoard({ rows: initial, day, round }: { rows: WRo
           <i className="locked" style={{ width: `${total ? (n.locked / total) * 100 : 0}%` }} />
         </div>
         {selecting && <p className="wtip">Tap people or &quot;Select row&quot;, then choose Here, Not here or Locked at the bottom.</p>}
+        {waiting > 0 && <p className="wqueued">Weak signal: {waiting} saved on this phone. They send by themselves when the signal is back.</p>}
         {err && <div className="err" style={{ marginTop: 6 }}>{err}</div>}
       </div>
 

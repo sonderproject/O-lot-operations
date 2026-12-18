@@ -141,7 +141,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           return (
             <div key={t.id} id={`m-${t.id}`} className={`li task st-${st}`}>
               <div className="row" style={{ alignItems: "flex-start" }}>
-                {canTick(t) ? <TickForm action={toggleDone.bind(null, t.id, taskDay)} done={false} title={t.title} back="/ops" row="m" stamp={stamp} />
+                {canTick(t) ? <TickForm action={toggleDone.bind(null, t.id, taskDay)} taskId={t.id} day={taskDay} done={false} title={t.title} back="/ops" row="m" stamp={stamp} />
                   : <span className="tick ro" aria-hidden="true" />}
                 <div className="grow">
                   <b className="ttl">{t.at && <span className="muted" style={{ fontWeight: 600 }}>{timeLabel(t.at)} · </span>}{t.title}</b>

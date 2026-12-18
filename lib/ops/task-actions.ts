@@ -16,28 +16,42 @@ function back(to: string, hash = "", msg = ""): never {
   redirect(q ? `${to}${to.includes("?") ? "&" : "?"}${q}` : to);
 }
 
-export async function toggleDone(id: string, day: string, fd: FormData) {
-  "use server";
+// One check-off. `want` is what the tap asked for ("on" / "off"), so a repeat tap, or a tap sent
+// again later from the phone's queue, never undoes it. Returns "" when saved, else the reason.
+async function tick(id: string, day: string, want: unknown): Promise<"" | "notyours" | "day" | "save"> {
   const me = await requireUser();
-  const to = safeBack(fd.get("back"));
-  const row = `${fd.get("row") === "m" ? "m" : "t"}-${id}`;
   const sb = await supabase();
-  const want = fd.get("want"); // "on" / "off": what the tap asked for, so a repeat tap never undoes it
   const { data: done } = await sb.from("task_done").select("done_by").eq("task_id", id).eq("day", day).maybeSingle();
-  if (done && want === "on") back(to, row);
-  if (!done && want === "off") back(to, row);
+  if (done && want === "on") return "";
+  if (!done && want === "off") return "";
   if (done) {
-    if (!canHandoff(me) && done.done_by !== me.id) back(to, row, "err=notyours");
-    await sb.from("task_done").delete().eq("task_id", id).eq("day", day);
-    back(to, row);
+    if (!canHandoff(me) && done.done_by !== me.id) return "notyours";
+    const { error } = await sb.from("task_done").delete().eq("task_id", id).eq("day", day);
+    return error ? "save" : "";
   }
   if (!canHandoff(me)) {
     const today = shelterNow().day;
-    if (day !== today && day !== addDays(today, -1)) back(to, row, "err=day");
+    if (day !== today && day !== addDays(today, -1)) return "day";
     const { data: t } = await sb.from("tasks").select("assign_kind,staff_ids,shift").eq("id", id).maybeSingle();
-    if (!t || !isMine(t as Task, me.staffId, await myShifts(sb, me, day))) back(to, row, "err=notyours");
+    if (!t || !isMine(t as Task, me.staffId, await myShifts(sb, me, day))) return "notyours";
   }
   const { error } = await sb.from("task_done").insert({ task_id: id, day, done_by: me.id });
-  back(to, row, error ? "err=save" : "");
+  return error ? "save" : "";
+}
+
+export async function toggleDone(id: string, day: string, fd: FormData) {
+  "use server";
+  const to = safeBack(fd.get("back"));
+  const row = `${fd.get("row") === "m" ? "m" : "t"}-${id}`;
+  const err = await tick(id, day, fd.get("want"));
+  back(to, row, err ? `err=${err}` : "");
+}
+
+/** Same check-off without a page reload: used by the tick box, and to send ticks saved on the phone with no signal. */
+export async function tickTask(id: string, day: string, want: "on" | "off"): Promise<{ ok: boolean; err?: string }> {
+  if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || (want !== "on" && want !== "off")) return { ok: false, err: "save" };
+  const err = await tick(id, day, want);
+  revalidatePath("/ops", "layout");
+  return err ? { ok: false, err } : { ok: true };
 }
 

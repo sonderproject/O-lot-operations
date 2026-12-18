@@ -195,7 +195,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
         <div className="row" style={{ alignItems: "flex-start" }}>
           {st === "skipped" ? <span className="tick ro" aria-hidden="true">–</span>
           : canCheck(t) ? (
-            <TickForm action={toggleDone.bind(null, t.id, day)} done={!!d} auto={st === "auto"} title={t.title} back={here} row={mineList ? "m" : "t"} stamp={stamp} />
+            <TickForm action={toggleDone.bind(null, t.id, day)} taskId={t.id} day={day} done={!!d} auto={st === "auto"} title={t.title} back={here} row={mineList ? "m" : "t"} stamp={stamp} />
           ) : <span className={`tick ro${d || st === "auto" ? " on" : ""}`} aria-hidden="true">{d || st === "auto" ? "✓" : ""}</span>}
           <div className="grow">
             <b className="ttl">{t.at && <span className="muted" style={{ fontWeight: 600 }}>{timeLabel(t.at)} · </span>}{t.title}</b>

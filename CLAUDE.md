@@ -137,3 +137,7 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - Counts come from `public.impact_counts(from, to)` (security definer, staff-only): services (by category), CM appointments, housing, treatment, income, grievances resolved, exits to housing, people helped, intakes, clean-outs done, tents replaced, beds reopened, wellness checks/rounds, tasks done (Auto ticks not counted), average people housed. Activity-log metrics start 2026-12-16.
 - Daily bed report: `bed_snapshots`, taken hourly by pg_cron (`olot-bed-snapshot`, `app_private.take_bed_snapshot()`, same rules as `lib/ops/tent-state.ts`); first snapshot 2026-12-18. Everyone sees it and exports it (`list=beds`).
 - Impact export (PDF / Excel, `list=impact`) is Admin only; both exports need a date range and are logged.
+
+## Weak signal (owner, 2026-12-18)
+- Wellness taps (single, bulk, Undo) and task ticks that can't reach the server are kept on the phone (`lib/ops/offline-queue.ts`, localStorage, ids only, one queue per login) and sent by `components/ops/OfflineSync.tsx` when the signal is back (reconnect, app back on screen, every 20 s, or "Send now"). A yellow bar says how many are waiting; the wellness bar and the dashed tick box show it too. A newer tap replaces an older waiting one. A waiting change the server refuses (day passed, person exited, not yours) is dropped and staff are told to redo it. Pages themselves still need signal to open.
+- Task ticks save without a page reload (`tickTask`); the old form post stays as the no-JavaScript fallback.

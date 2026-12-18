@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import AppNav, { AreaBar } from "@/components/ops/AppNav";
 import IdleLock from "@/components/ops/IdleLock";
 import NavProgress from "@/components/ops/NavProgress";
+import OfflineSync from "@/components/ops/OfflineSync";
 import ThemeToggle from "@/components/ops/ThemeToggle";
 import { Suspense } from "react";
 import { canHandoff, requireUser } from "@/lib/auth";
@@ -33,6 +34,7 @@ export default async function OpsLayout({ children }: { children: React.ReactNod
         <form action={signOut} className="desk-only"><button className="btn small">Sign out</button></form>
       </div></header>
       <AreaBar />
+      <OfflineSync userId={me.id} />
       <main className="shell">{children}</main>
       <IdleLock minutes={IDLE_MINUTES} />
     </>
