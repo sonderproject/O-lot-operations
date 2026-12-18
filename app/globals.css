@@ -554,3 +554,83 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .wbar{background:rgba(255,255,255,.86)}:root[data-theme=dark] .wbar{background:rgba(20,24,32,.86)}
 @media (max-width:759px){.tabbar{background:rgba(255,255,255,.8)}:root[data-theme=dark] .tabbar{background:rgba(20,24,32,.8)}}
 .list>.shead+*,.list>.row:first-child:has(>.section-title)+*{border-top:0}
+/* ===== Serious pass (owner, 2026-12-18: "font still childish, sharper pointier edges, serious tones,
+   easy to read, I like the font Claude uses"). Claude-style pairing with free fonts: Source Serif 4
+   for headings (close to Claude's serif), Inter for all text. Near-square corners, neutral ink palette,
+   crisp solid cards with hairlines (glass kept only on the top bar), higher contrast. ===== */
+:root{--radius:4px;--r-sm:3px;
+  --font-ui:"Inter Variable",Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-head:"Source Serif 4 Variable","Source Serif 4",Georgia,"Times New Roman",serif;
+  --bg:#f4f3ef;--fg:#16181d;--muted:#454b55;--line:#d9d6cf;--line-subtle:#e7e4de;--hover:#ecebe6;
+  --surface:#ffffff;--glass:rgba(250,249,246,.9);--glass-hi:#ffffff;--glass-edge:#d9d6cf;--glass-line:#d9d6cf;
+  --accent:#17566a;--accent-strong:#0f4252;--accent-soft:#e3edf0;
+  --shadow-card:0 1px 0 rgba(22,24,29,.04);--shadow-raise:0 8px 24px -10px rgba(22,24,29,.25)}
+:root[data-theme=dark]{--bg:#121315;--fg:#ececea;--muted:#b3b6bc;--line:#2c2f34;--line-subtle:#222428;--hover:#1c1e21;
+  --surface:#18191c;--glass:rgba(18,19,21,.9);--glass-hi:#1d1f22;--glass-edge:#2c2f34;--glass-line:#2c2f34;
+  --accent:#7fbccc;--accent-strong:#a6d1dc;--accent-soft:#16282d;
+  --shadow-card:none;--shadow-raise:0 10px 28px -10px rgba(0,0,0,.8)}
+body,.brand,.btn,.input,select,textarea,.tag,.tab,.nav,.eyebrow,.sky-stat b,.wcount,.brand-mark{font-family:var(--font-ui)}
+body{font-size:16px;line-height:1.55;letter-spacing:-.005em;font-feature-settings:"cv11","ss01";color:var(--fg)}
+h1,h2,h3,.page-title,.section-title,.sky-title{font-family:var(--font-head);letter-spacing:-.01em;font-weight:600}
+.page-title{font-size:2rem;font-weight:600;letter-spacing:-.015em}
+.section-title{font-size:1.15rem;font-weight:600}
+.sky-title{font-size:1.85rem;font-weight:600}
+.eyebrow,.areabar-path,.sky-eyebrow{letter-spacing:.06em;font-weight:600}
+.muted{color:var(--muted)}
+body::before{background:var(--bg)!important}
+/* Crisp solid cards */
+.card,:root[data-theme=dark] .card{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-card)}
+.sico{border-radius:3px;width:30px;height:30px;min-width:30px;box-shadow:none}
+.btn,.btn.small{border-radius:var(--r-sm);background:var(--surface);border:1px solid var(--line);box-shadow:none;font-weight:600}
+.btn:active{transform:none;background:var(--hover)}
+.btn.primary,:root[data-theme=dark] .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:none}
+:root[data-theme=dark] .btn.primary{color:#0d1a1e}
+.btn.primary:hover{background:var(--accent-strong)}
+.input,select,textarea{border-radius:var(--r-sm);background:var(--surface);border:1px solid var(--line)}
+.input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.tag,.chip,.chip.person,.wpill{border-radius:2px}
+.chip,.chip.person{background:var(--surface);border:1px solid var(--line)}
+.av{border-radius:2px}
+.tentcode,.tick,.wbox,.tile,.stats div,.stats a,.avail,.shiftbox,.cal-d,.wbtn,.mapwrap,.sheet-search,.pick-list,.picked{border-radius:var(--r-sm)}
+.tile{background:var(--surface);border:1px solid var(--line)}
+.flag,.err{border-radius:0}
+.meter,.meter i{border-radius:1px}
+.brand-mark{border-radius:3px;background:var(--accent);box-shadow:none}
+.nav,.nav.on,.nav-desk button.nav.on,.nav-desk .nav+.nav{border-radius:var(--r-sm)}
+.nav.on,.nav-desk button.nav.on{background:var(--accent-soft);color:var(--accent-strong)}
+.top{background:var(--glass);border-bottom:1px solid var(--line)}
+.areabar{background:var(--area-soft);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid var(--line);box-shadow:inset 3px 0 0 var(--area)}
+.areabar-ico,.phead-ico{border-radius:3px;box-shadow:none}
+.phead{border-bottom:2px solid var(--area)}
+/* Docked, square tab bar */
+@media (max-width:759px){
+  .tabbar{left:0;right:0;bottom:0;padding:0 max(0px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(0px,env(safe-area-inset-left));border-radius:0;border:0;border-top:1px solid var(--line);background:var(--surface);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .tab{border-radius:0;min-height:58px}
+  .tab+.tab{box-shadow:inset 1px 0 0 var(--line-subtle)}
+  .tab.on,.tab+.tab.on{background:var(--area-soft);color:var(--area);box-shadow:inset 0 3px 0 var(--area)}
+  .shell{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+}
+:root[data-theme=dark] .tabbar{background:var(--surface)}
+.sheet,:root[data-theme=dark] .sheet{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid var(--line);border-radius:6px 6px 0 0}
+@media (min-width:760px){.sheet{border-radius:4px}}
+/* Today header: one solid serious band */
+.sky,.sky.sky-day,.sky.sky-dawn,.sky.sky-dusk,.sky.sky-night{background:#16343f!important;border-radius:var(--radius);border:0;box-shadow:none}
+:root[data-theme=dark] .sky,:root[data-theme=dark] .sky.sky-day,:root[data-theme=dark] .sky.sky-dawn,:root[data-theme=dark] .sky.sky-dusk,:root[data-theme=dark] .sky.sky-night{background:#132a32!important;border:1px solid #1f3d47}
+.sky::after{display:none}
+.sky-stats{gap:0;border:1px solid rgba(255,255,255,.2);border-radius:var(--r-sm);overflow:hidden}
+.sky-stat,.sky-stat+.sky-stat{border:0;border-radius:0;background:rgba(255,255,255,.06);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+.sky-stat+.sky-stat{border-left:1px solid rgba(255,255,255,.2)}
+@media (max-width:460px){.sky-stat:nth-child(3){border-left:0}.sky-stat:nth-child(n+3){border-top:1px solid rgba(255,255,255,.2)}}
+/* Today cards: a coloured rule and icon per card, no tint wash, titles stay ink for reading */
+.card.tone,:root[data-theme=dark] .card.tone{background:var(--surface);border-color:var(--line);border-top:3px solid var(--tone)}
+.card.tone::before{display:none}
+.card.tone .section-title{color:var(--fg)}
+.card.tone .sico{background:var(--tone);color:#fff}
+.card.tone .shead{border-bottom-color:var(--line-subtle)}
+/* Wellness bars and toasts */
+.wbar,:root[data-theme=dark] .wbar{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-raise)}
+.wact{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid var(--line);border-radius:var(--radius);bottom:calc(66px + env(safe-area-inset-bottom))}
+.wundo{background:#1d2126;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:var(--radius);bottom:calc(66px + env(safe-area-inset-bottom))}
+@media (min-width:760px){.wact,.wundo{bottom:16px}}
+.findbar{background:var(--bg)}
+.findbar .input{-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border-color:var(--line);background:var(--surface)}
