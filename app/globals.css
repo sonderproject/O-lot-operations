@@ -653,3 +653,22 @@ body::before{background:var(--bg)!important}
 .wqueued{margin:6px 0 0;font-size:13px;color:#7a4f07;font-weight:600}[data-theme=dark] .wqueued{color:#f3d08a}
 
 .rchoice{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rchoice .wbtn{min-height:52px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+
+/* Thumb pass (owner, 2026-12-18: bottom bar cut off on phones; think about thumb reach).
+   Tabs sit above the iPhone home bar (viewport-fit=cover + safe-area), bigger targets at the bottom
+   where the thumb rests, floating bars clear the tab bar, small buttons at least 44px tall. */
+:root{--tabs-h:62px;--tabs-safe:max(10px,env(safe-area-inset-bottom))}
+@media (max-width:759px){
+  .tabbar{padding:0 max(0px,env(safe-area-inset-right)) var(--tabs-safe) max(0px,env(safe-area-inset-left))}
+  .tab{min-height:var(--tabs-h);padding:9px 2px 6px;gap:4px;font-size:.78rem;line-height:1.15;font-weight:600;white-space:nowrap;overflow:visible;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .tab svg{width:24px;height:24px}
+  .tab:active{background:var(--area-soft)}
+  .shell{padding-bottom:calc(var(--tabs-h) + var(--tabs-safe) + 28px)}
+  .wact,.wundo{bottom:calc(var(--tabs-h) + var(--tabs-safe) + 8px)}
+  .sheet{padding-bottom:calc(18px + var(--tabs-safe));max-height:calc(100dvh - 64px - env(safe-area-inset-top))}
+  .btn.small{min-height:44px}
+  .btn,.tick,.wbtn,.linkbtn{touch-action:manipulation}
+  .tick{width:36px;height:36px;min-width:36px}
+}
+:root[data-theme=dark]{color-scheme:dark}
+.top{padding-top:env(safe-area-inset-top)}.top-in{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
