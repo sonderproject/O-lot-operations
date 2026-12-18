@@ -3,7 +3,8 @@ import { requireLead } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
 import { loadTents } from "@/lib/ops/tents";
 import { SHIFT_LABEL, dayLabel, isDay, shiftNo, timeLabel } from "@/lib/ops/time";
-import { assigneeLabel, occursOn, type Task } from "@/lib/ops/tasks";
+import { assigneeLabel, autoDone, occursOn, type Task } from "@/lib/ops/tasks";
+import { shelterNow } from "@/lib/ops/time";
 import { buildHandoffText, shiftWindow, type Equipment } from "@/lib/ops/handoff";
 
 export type Typed = { incidents: string; notices: string; equipment: Equipment; equipmentNote: string; notes: string; followUps: string };
@@ -14,15 +15,16 @@ export async function generateHandoff(day: string, shiftIn: number, typed: Typed
   const shift = shiftNo(shiftIn);
   if (!isDay(day) || !shift) return { ok: false };
   const sb = await supabase();
-  const [{ data: type }, { data: siteRows }, tentData, { data: checks }, { data: taskRows }, { data: done }, { data: people }, { data: staff }] = await Promise.all([
+  const [{ data: type }, { data: siteRows }, tentData, { data: checks }, { data: taskRows }, { data: done }, { data: people }, { data: staff }, { data: skips }] = await Promise.all([
     sb.from("shift_types").select("starts,ends").eq("code", shift).maybeSingle(),
     sb.from("sites").select("code,name").order("sort"),
     loadTents(sb, day),
     sb.from("wellness_checks").select("participant_id,round").eq("day", day),
-    sb.from("tasks").select("id,title,assign_kind,staff_ids,shift,repeat,weekdays,starts_on,ends_on,active,at").eq("active", true).lte("starts_on", day),
+    sb.from("tasks").select("id,title,assign_kind,staff_ids,shift,repeat,weekdays,starts_on,ends_on,active,at,auto_complete").eq("active", true).lte("starts_on", day),
     sb.from("task_done").select("task_id,done_by").eq("day", day),
     sb.from("profiles").select("id,full_name,email"),
     sb.from("staff").select("id,full_name"),
+    sb.from("task_skips").select("task_id").eq("day", day),
   ]);
   if (!type) return { ok: false };
   const { from, to } = shiftWindow(day, type.starts, type.ends);
@@ -56,15 +58,18 @@ export async function generateHandoff(day: string, shiftIn: number, typed: Typed
   });
 
   const doneBy = new Map((done ?? []).map((d) => [d.task_id, d.done_by]));
-  const tasks = ((taskRows ?? []) as Task[]).filter((t) => occursOn(t, day) && (t.shift == null || t.shift === shift));
+  const skipped = new Set((skips ?? []).map((k) => k.task_id));
+  const tasks = ((taskRows ?? []) as Task[]).filter((t) => occursOn(t, day) && !skipped.has(t.id) && (t.shift == null || t.shift === shift));
+  const clock = shelterNow();
+  const isDone = (t: Task) => doneBy.has(t.id) || autoDone(t, day, clock);
   const assignee = (t: Task) => assigneeLabel(t, staffName, SHIFT_LABEL);
 
   const text = buildHandoffText({
     title: `${dayLabel(day, { weekday: "short", month: "short", day: "numeric" })} · ${SHIFT_LABEL[shift]} (${timeLabel(type.starts)}–${timeLabel(type.ends)})`,
     from: me.full_name || me.email,
     ...typed, rosterChanges, sites, missed,
-    tasksDone: tasks.filter((t) => doneBy.has(t.id)).map((t) => ({ title: t.title, by: who.get(doneBy.get(t.id)!) ?? "someone" })),
-    tasksOpen: tasks.filter((t) => !doneBy.has(t.id)).map((t) => ({ title: t.title, who: assignee(t) })),
+    tasksDone: tasks.filter(isDone).map((t) => ({ title: t.title, by: doneBy.has(t.id) ? who.get(doneBy.get(t.id)!) ?? "someone" : "auto" })),
+    tasksOpen: tasks.filter((t) => !isDone(t)).map((t) => ({ title: t.title, who: assignee(t) })),
   });
   return { ok: true, text };
 }

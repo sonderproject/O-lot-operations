@@ -3,13 +3,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Home, CalendarDays, CalendarRange, LayoutGrid, MessageSquareText, Users, ScrollText, Package, Tent, HeartPulse, Printer, ListChecks, FolderOpen, Map as MapIcon, Menu, X, Search, Plus, LogOut } from "lucide-react";
+import { Home, CalendarDays, CalendarRange, LayoutGrid, MessageSquareText, Users, ScrollText, Package, Tent, HeartPulse, Printer, ListChecks, FolderOpen, Map as MapIcon, Menu, X, Search, Plus, LogOut, ShieldCheck } from "lucide-react";
 import { NAV, activeKey, groupsFor, quickAdd, tabsFor, type NavKey, type NavWho } from "@/lib/ops/nav";
 import { searchIndex, type SearchHit } from "@/lib/ops/nav-actions";
 
 const ICON: Record<NavKey, typeof Home> = {
   today: Home, tasks: ListChecks, posts: LayoutGrid, handoff: MessageSquareText, wellness: HeartPulse, tents: Tent, map: MapIcon,
-  supplies: Package, records: FolderOpen, forms: Printer, schedule: CalendarDays, coverage: CalendarRange, team: Users, activity: ScrollText,
+  supplies: Package, records: FolderOpen, forms: Printer, schedule: CalendarDays, coverage: CalendarRange, team: Users, activity: ScrollText, admin: ShieldCheck,
 };
 
 /**

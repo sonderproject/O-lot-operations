@@ -14,32 +14,41 @@ const TYPES: Record<string, string> = {
 };
 const UUID = /^[0-9a-f-]{36}$/;
 type Kind = "template" | "client";
+// Template groups (owner, 2026-12-17): form, notice (any staff print), tos (Admin only, stored under tos/), other.
+export type Category = "form" | "notice" | "tos" | "other";
+const CATS: Category[] = ["form", "notice", "tos", "other"];
+const cat = (v: unknown): Category => (CATS.includes(v as Category) ? (v as Category) : "form");
+const prefix = (kind: Kind, c: Category) => (c === "tos" ? "tos" : kind);
 
-export async function startUpload(kind: Kind, pid: string | null, size: number, mime: string): Promise<{ ok: boolean; msg?: string; path?: string; url?: string }> {
-  await requireUser();
+export async function startUpload(kind: Kind, pid: string | null, size: number, mime: string, category: Category = "form"): Promise<{ ok: boolean; msg?: string; path?: string; url?: string }> {
+  const me = await requireUser();
+  const c = kind === "template" ? cat(category) : "form";
+  if (c === "tos" && me.role !== "admin") return { ok: false, msg: "Only an Admin can upload TOS notices." };
   if (kind !== "template" && kind !== "client") return { ok: false, msg: "Can't upload here." };
   if (kind === "client" && !(pid && UUID.test(pid))) return { ok: false, msg: "Pick a client first." };
   const ext = TYPES[mime];
   if (!ext) return { ok: false, msg: "Use a PDF, Word file or photo." };
   if (!(size > 0 && size <= MAX_BYTES)) return { ok: false, msg: "Files can be up to 10 MB." };
-  const path = `${kind}/${crypto.randomUUID()}.${ext}`;
+  const path = `${prefix(kind, c)}/${crypto.randomUUID()}.${ext}`;
   const { data, error } = await (await supabase()).storage.from("ops-files").createSignedUploadUrl(path);
   if (error || !data) return { ok: false, msg: "Couldn't start the upload. Try again." };
   return { ok: true, path, url: data.signedUrl };
 }
 
-export async function finishUpload(kind: Kind, pid: string | null, path: string, name: string, size: number, mime: string, replaceId: string | null = null): Promise<{ ok: boolean; msg?: string }> {
+export async function finishUpload(kind: Kind, pid: string | null, path: string, name: string, size: number, mime: string, replaceId: string | null = null, category: Category = "form"): Promise<{ ok: boolean; msg?: string }> {
   const me = await requireUser();
+  const c = kind === "template" ? cat(category) : "form";
   if (replaceId && (kind !== "template" || !UUID.test(replaceId) || !canHandoff(me))) return { ok: false, msg: "Only a Lead or Admin can replace a form." };
-  if (!new RegExp(`^${kind}/[0-9a-f-]{36}\\.[a-z0-9]{1,5}$`).test(path) || !TYPES[mime]) return { ok: false, msg: "Upload failed." };
+  const folder = prefix(kind, c);
+  if (!new RegExp(`^${folder}/[0-9a-f-]{36}\\.[a-z0-9]{1,5}$`).test(path) || !TYPES[mime]) return { ok: false, msg: "Upload failed." };
   const sb = await supabase();
   const file = path.split("/")[1];
-  const { data: found } = await sb.storage.from("ops-files").list(kind, { search: file, limit: 1 });
+  const { data: found } = await sb.storage.from("ops-files").list(folder, { search: file, limit: 1 });
   if (!found?.length) return { ok: false, msg: "The file didn't arrive. Try again." };
   const clean = name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").trim().slice(0, 160) || "File";
   if (replaceId) {
     // Replace a blank form: same entry and name (extension follows the new file); the old file is removed.
-    const { data: prev } = await sb.from("files").select("path,name").eq("id", replaceId).eq("kind", "template").maybeSingle();
+    const { data: prev } = await sb.from("files").select("path,name").eq("id", replaceId).eq("kind", "template").eq("category", c).maybeSingle();
     const newName = prev ? `${prev.name.replace(/\.[a-z0-9]{1,5}$/i, "")}.${TYPES[mime]}` : "";
     const { data: upd, error } = prev
       ? await sb.from("files").update({ path, mime, size, name: newName, uploaded_by: me.id }).eq("id", replaceId).select("id")
@@ -49,7 +58,7 @@ export async function finishUpload(kind: Kind, pid: string | null, path: string,
     revalidatePath("/ops", "layout");
     return { ok: true };
   }
-  const { error } = await sb.from("files").insert({ kind, participant_id: kind === "client" ? pid : null, name: clean, path, mime, size, uploaded_by: me.id });
+  const { error } = await sb.from("files").insert({ kind, category: kind === "client" ? "signed" : c, participant_id: kind === "client" ? pid : null, name: clean, path, mime, size, uploaded_by: me.id });
   if (error) { await sb.storage.from("ops-files").remove([path]); return { ok: false, msg: "Couldn't save the file. Try again." }; }
   revalidatePath("/ops", "layout");
   return { ok: true };

@@ -12,7 +12,7 @@ export type KindDef = {
   dayLabel: string;            // what the main date means for this kind
   statuses: string[];          // empty = no status
   fields: Field[];             // kind-specific fields (stored in records.fields)
-  leadOnly?: boolean;          // only Lead/Admin add or change
+  adminOnly?: boolean;          // only Admin adds or changes (exits, suspensions: owner, 2026-12-17)
 };
 export type Rec = {
   id: string; kind: Kind; participant_id: string | null; client_name: string; uid: string; tent: string;
@@ -77,7 +77,7 @@ export const KINDS: KindDef[] = [
       { key: "benefits", label: "Benefits", type: "text", max: 120, list: "benefits" },
       { key: "needs", label: "Needs benefits / restart", type: "text", max: 120 },
     ] },
-  { kind: "exit", label: "Exits", one: "exit", sheet: "Exits", dayLabel: "Exit date", leadOnly: true,
+  { kind: "exit", label: "Exits", one: "exit", sheet: "Exits", dayLabel: "Exit date", adminOnly: true,
     statuses: [],
     fields: [
       { key: "reason", label: "Reason for exit", type: "text", max: 200, list: "exit_reason" },
@@ -85,7 +85,7 @@ export const KINDS: KindDef[] = [
       { key: "intake_on", label: "Intake date", type: "date" },
       { key: "clarity", label: "Exited in Clarity?", type: "select", options: ["Yes", "No"] },
     ] },
-  { kind: "suspension", label: "Suspensions", one: "suspension", sheet: "Suspensions", dayLabel: "Start date", leadOnly: true,
+  { kind: "suspension", label: "Suspensions", one: "suspension", sheet: "Suspensions", dayLabel: "Start date", adminOnly: true,
     statuses: ["Active", "Ended", "Appeal approved"],
     fields: [
       { key: "end_on", label: "End date", type: "date" },

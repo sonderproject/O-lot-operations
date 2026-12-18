@@ -15,6 +15,8 @@
     "exceljs": "^4.4.0",
     "lucide-react": "^0.468.0",
     "next": "^15.5.29",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
     "pdfkit": "^0.20.2",
     "react": "^18",
     "react-dom": "^18"

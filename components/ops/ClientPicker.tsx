@@ -7,7 +7,7 @@ export type PickPerson = { id: string; name: string; tent: string; uid: string }
  * Type two letters of a name, a tent or a UID and tap the person (2026-12-17: seamless input).
  * Sends `pid`; "Not on the roster" opens name + UID boxes instead. Matching happens on the phone.
  */
-export default function ClientPicker({ roster, defaultPid = "" }: { roster: PickPerson[]; defaultPid?: string }) {
+export default function ClientPicker({ roster, defaultPid = "", rosterOnly = false }: { roster: PickPerson[]; defaultPid?: string; rosterOnly?: boolean }) {
   const [pid, setPid] = useState(defaultPid);
   const [q, setQ] = useState("");
   const [outside, setOutside] = useState(false);
@@ -44,7 +44,7 @@ export default function ClientPicker({ roster, defaultPid = "" }: { roster: Pick
             </button>
           ))}</div>}
           {q.trim() && hits.length === 0 && <p className="muted" style={{ margin: 0 }}>No one on the roster matches.</p>}
-          <button type="button" className="linkbtn" onClick={() => setOutside(true)}>Someone not on the roster</button>
+          {!rosterOnly && <button type="button" className="linkbtn" onClick={() => setOutside(true)}>Someone not on the roster</button>}
         </>
       )}
     </div>

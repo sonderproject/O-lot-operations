@@ -58,7 +58,7 @@ export default async function Activity({ searchParams }: { searchParams: Promise
         <div className="list" style={{ marginTop: 6 }}>
           {(access ?? []).map((a) => (
             <div key={a.id} className="li">
-              <div><b>{who.get(a.actor) ?? "Someone"}</b> {a.action === "export" ? `exported ${a.what}` : a.action === "clarity_note" ? "copied a Clarity note" : "opened a file"}{a.rows != null ? ` · ${a.rows} rows` : ""}</div>
+              <div><b>{who.get(a.actor) ?? "Someone"}</b> {a.action === "export" ? `exported ${a.what}` : a.action === "clarity_note" ? "copied a Clarity note" : a.action === "notice" ? "served a notice" : a.action === "sign_out" ? "signed someone out on all devices" : "opened a file"}{a.rows != null ? ` · ${a.rows} rows` : ""}</div>
               <div className="muted" style={{ fontSize: ".85rem" }}>{new Date(a.at).toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</div>
             </div>
           ))}

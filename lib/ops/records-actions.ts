@@ -29,7 +29,7 @@ export async function addRecord(fd: FormData) {
   const me = await requireUser();
   const kind = s(fd, "kind");
   if (!isKind(kind)) go("/ops/records?err=save");
-  if (KIND[kind].leadOnly && !canHandoff(me)) go(`/ops/records?k=${kind}&err=lead`);
+  if (KIND[kind].adminOnly && me.role !== "admin") go(`/ops/records?k=${kind}&err=admin`);
   const who = await snapshot(fd);
   if (!who.client_name) go(`/ops/records?k=${kind}&err=name`);
   const body = readRecordForm(kind, (k) => String(fd.get(k) ?? ""));
@@ -44,7 +44,7 @@ export async function saveRecord(id: string, fd: FormData) {
   const sb = await supabase();
   const { data: r } = await sb.from("records").select("kind,participant_id").eq("id", id).maybeSingle();
   if (!r || !isKind(r.kind)) go("/ops/records?err=save");
-  if (KIND[r.kind].leadOnly && !canHandoff(me)) go(`/ops/records/${id}?err=lead`);
+  if (KIND[r.kind].adminOnly && me.role !== "admin") go(`/ops/records/${id}?err=admin`);
   const body = readRecordForm(r.kind, (k) => String(fd.get(k) ?? ""));
   const who = r.participant_id ? {} : { client_name: s(fd, "client_name", 160), uid: s(fd, "uid", 60), tent: s(fd, "tent", 20).toUpperCase() };
   if ("client_name" in who && !who.client_name) go(`/ops/records/${id}?err=name`);

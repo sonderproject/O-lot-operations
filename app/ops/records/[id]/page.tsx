@@ -10,7 +10,7 @@ import { loadChoices, loadStaffNames } from "@/lib/ops/choices";
 import ClarityNote from "@/components/ops/ClarityNote";
 
 const MSG: Record<string, string> = {
-  "err=save": "Couldn't save. Try again.", "err=name": "Enter the client's full name.", "err=lead": "Only a Lead or Admin can change this.",
+  "err=save": "Couldn't save. Try again.", "err=name": "Enter the client's full name.", "err=lead": "Only a Lead or Admin can do this.", "err=admin": "Only an Admin can change exits and suspensions.",
   "ok=added": "Added.", "ok=saved": "Saved.",
 };
 
@@ -25,7 +25,7 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
   if (!data || !isKind(data.kind)) notFound();
   const r = data as Rec & { created_by: string | null; updated_by: string | null };
   const def = KIND[r.kind];
-  const canEdit = !def.leadOnly || lead;
+  const canEdit = !def.adminOnly || me.role === "admin";
   const ids = [r.created_by, r.updated_by].filter(Boolean) as string[];
   const [{ data: who }, { data: p }, choices, staffNames] = await Promise.all([
     ids.length ? sb.from("profiles").select("id,full_name,email").in("id", ids) : Promise.resolve({ data: [] as { id: string; full_name: string; email: string }[] }),

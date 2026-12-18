@@ -6,15 +6,19 @@ import { deleteFile, renameFile } from "@/lib/ops/files-actions";
 import Uploader from "@/components/ops/Uploader";
 import ExportLinks from "@/components/ops/ExportLinks";
 import { FormButtons } from "@/components/ops/FormButtons";
+import { cleanFields } from "@/lib/ops/notices";
 
 export default async function Forms() {
   const me = await requireUser();
   const lead = canHandoff(me);
+  const admin = me.role === "admin";
   const sb = await supabase();
   const [{ data: sites }, { data: files }] = await Promise.all([
     sb.from("sites").select("code,name,active").order("sort"),
-    sb.from("files").select("id,name,mime,created_at,uploaded_by").eq("kind", "template").order("name"),
+    sb.from("files").select("id,name,mime,created_at,uploaded_by,category,fields").eq("kind", "template").order("name"),
   ]);
+  const notices = (files ?? []).filter((f) => f.category === "notice" || f.category === "tos").sort((a, b) => Number(b.category === "tos") - Number(a.category === "tos") || a.name.localeCompare(b.name));
+  const forms = (files ?? []).filter((f) => f.category === "form" || f.category === "other");
   return (
     <>
       <h1 className="page-title">Forms</h1>
@@ -32,9 +36,28 @@ export default async function Forms() {
       </section>
 
       <section className="card list">
+        <h2 className="section-title">Notices</h2>
+        <p className="muted" style={{ margin: 0 }}>Pick the client, type the reason, then print and sign. A copy goes on the client&apos;s file.{admin ? " TOS / exit notices are Admin only." : ""}</p>
+        {notices.map((f) => {
+          const fill = f.mime === "application/pdf" && cleanFields(f.fields).length > 0;
+          return (
+            <div key={f.id} className="li">
+              <div className="row"><b className="grow">{f.name}</b>{f.category === "tos" && <span className="tag late">Admin only</span>}</div>
+              <div className="row" style={{ gap: 8 }}>
+                {fill && <Link className="btn small primary" href={`/ops/forms/fill/${f.id}`}>Fill in &amp; print</Link>}
+                <FormButtons id={f.id} name={f.name} mime={f.mime} />
+              </div>
+            </div>
+          );
+        })}
+        {notices.length === 0 && <p className="muted" style={{ margin: 0 }}>No notices yet.{admin ? " Add them on the Admin panel." : ""}</p>}
+        {admin && <Link className="btn small" href="/ops/admin#documents">Manage on the Admin panel</Link>}
+      </section>
+
+      <section className="card list">
         <h2 className="section-title">Blank forms</h2>
-        <p className="muted" style={{ margin: 0 }}>Declutter notices, TOS / exit notices and any other forms to print. PDF, Word or a photo, up to 10 MB. Upload PDFs so Print opens them right away.</p>
-        {(files ?? []).map((f) => (
+        <p className="muted" style={{ margin: 0 }}>Forms to print. PDF, Word or a photo, up to 10 MB. Upload PDFs so Print opens them right away.</p>
+        {forms.map((f) => (
           <div key={f.id} className="li">
             <a href={`/ops/files/${f.id}`}>{f.name}</a>
             <div className="row" style={{ gap: 8 }}>
@@ -53,7 +76,7 @@ export default async function Forms() {
             </details>}
           </div>
         ))}
-        {(files ?? []).length === 0 && <p className="muted">No forms uploaded yet.</p>}
+        {forms.length === 0 && <p className="muted">No forms uploaded yet.</p>}
         <div className="li"><Uploader kind="template" label="Upload a blank form" /></div>
         <p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>Signed or filled forms for a client go on their tent page, under &quot;Signed forms&quot;.</p>
       </section>

@@ -8,6 +8,7 @@ async function signIn(fd: FormData) {
   const sb = await supabase();
   const { error } = await sb.auth.signInWithPassword({ email: String(fd.get("email")).trim(), password: String(fd.get("password")) });
   if (error) redirect("/login?reason=bad");
+  await sb.rpc("note_seen", { p_login: true }); // marks where "Since your last shift" starts
   const now = String(Date.now());
   const store = await cookies();
   const opts = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/" };
@@ -23,6 +24,8 @@ const MESSAGES: Record<string, { cls: string; text: string }> = {
   shift: { cls: "flag", text: "Your shift sign-in ended. Sign in again to keep going." },
   out: { cls: "flag", text: "Signed out." },
   everywhere: { cls: "flag", text: "Signed out on every device." },
+  joined: { cls: "flag", text: "Account created. Sign in with your email and password." },
+  remote: { cls: "flag", text: "An Admin signed this account out. Sign in again." },
 };
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ reason?: string }> }) {

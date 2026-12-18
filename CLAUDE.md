@@ -91,9 +91,16 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - "Generate handoff for Teams" adds data for the chosen day + shift: roster changes in the shift window (move-ins, moves, exits, with names), wellness & tent counts, missed 2+/3+ (tent + name), tasks done / not done. Editable, then "Copy for Teams". "Save handoff in the app" keeps a copy.
 - Roster changes come from `public.handoff_roster_changes()` (security definer, Lead/Admin only, max 12-hour window); the advisor warning about it is expected.
 
-## Admin control panel (owner, 2026-12-17; planned, not built yet, owner adding more features first)
+## Admin control panel (owner, 2026-12-17; built 2026-12-18)
 - Light / Dark button for the whole app in the top bar.
 - Admin control panel: upload and manage documents and notices. TOS (exit) notices are Admin only to print and serve; other notices (e.g. declutter) any staff can print.
 - TOS notice is the org's legal / city template: the app fills in the client info and reason, then it's printed and signed by hand. Layout and wording must stay exactly as the template.
 - Extras chosen: notice deadlines on Today, sign out a person's phone remotely, a copy of each served notice saved on the client's file.
-- Accounts: Admin changes a person's role. No per-person permission switches (owner: handoffs, exits, coverage, tasks are "all admin only"; whether Leads keep handoffs/exits is being confirmed).
+- Accounts: Admin changes a person's role. No per-person permission switches.
+- Leads (owner, 2026-12-17): Leads can NOT exit or suspend clients (Admin only). Leads keep handoffs, clearing tent flags, tasks and the rest.
+- Invites (owner, 2026-12-17): each staff member gets an Invite button; Admin types the email; the app opens the Admin's own email app with a personal sign-up link (plus Copy link). No automatic app email for now.
+- Today shows tasks due in the current 2-hour window plus overdue ones ("See all" for the rest). Colours: dark teal blue = coming up, orange = due now / late, forest green ✓ = done. "Everyone's tasks" renamed "Today's tasks".
+- Auto-complete (owner, 2026-12-17): Admin picks which tasks complete themselves (Admin panel); daily tasks are auto by default and tick green once their time has passed, marked "Auto". Untimed: end of their shift; untimed Everyone/person tasks: end of day (assumption).
+- Also chosen: "Since your last shift" on Today (intakes, exits, tent flags, posts since last sign-in) and "Skip today" on a repeating task (Lead/Admin).
+- Built (`db/migrations/20261218_admin_panel.sql`, `/ops/admin`): Documents (TOS / notices / forms / other; TOS files live under `tos/` in storage, Admin only by RLS), "Fill-in spots" editor (`/ops/admin/fields/[id]`, pdfjs) and fill page (`/ops/forms/fill/[id]`, pdf-lib draws the values on the template, never changes its wording); each filled notice is saved on the client's file and in `notice_serves` (deadline = served + deadline days), shown on Today and Records → Notices served. Tasks auto-complete list. Accounts: role, active, "Sign out on all devices" (`admin_sign_out`, checked by `app_private.token_ok` and `requireUser`), invites, remove login.
+- Invites use a token in the link (`invites.token`, `/join?email=…&t=…`); a sign-up without a valid token or Supabase invite gets no profile. Needs Supabase "Confirm email" OFF (default Supabase email only reaches the project team).

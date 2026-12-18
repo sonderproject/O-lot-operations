@@ -15,7 +15,7 @@ import { fetchAll } from "@/lib/ops/fetch-all";
 // Roster trackers (owner, 2026-12-16). Links carry ids and the tracker name only, never client names.
 const MSG: Record<string, string> = {
   "err=save": "Couldn't save. Try again.", "err=name": "Pick a client or type their full name.",
-  "err=lead": "Only a Lead or Admin can add or change this.", "ok=removed": "Removed.",
+  "err=lead": "Only a Lead or Admin can do this.", "err=admin": "Only an Admin can add or change exits and suspensions.", "ok=removed": "Removed.",
 };
 
 export default async function Records({ searchParams }: { searchParams: Promise<{ k?: string; status?: string; pid?: string; err?: string; ok?: string; new?: string }> }) {
@@ -42,7 +42,7 @@ export default async function Records({ searchParams }: { searchParams: Promise<
   const tentCode = new Map((tents ?? []).map((t) => [t.id, t.code]));
   const roster = (people ?? []).map((p) => ({ id: p.id, name: p.full_name, uid: p.uid ?? "", tent: tentCode.get(p.tent_id ?? "") ?? "" }))
     .sort((a, b) => byTent(a.tent, b.tent) || a.name.localeCompare(b.name));
-  const canAdd = !def.leadOnly || lead;
+  const canAdd = !def.adminOnly || me.role === "admin";
   const pid = roster.some((p) => p.id === sp.pid) ? sp.pid! : "";
   const summary = (r: Rec) => def.fields.filter((f) => f.key !== "group" && r.fields?.[f.key]).slice(0, 3).map((f) => show(f, r.fields[f.key])).join(" · ");
   const statusCounts = def.statuses.map((x) => [x, allRows.filter((r) => r.status === x).length] as const);
@@ -55,6 +55,7 @@ export default async function Records({ searchParams }: { searchParams: Promise<
         {KINDS.map((k) => (
           <Link key={k.kind} href={`/ops/records?k=${k.kind}`} className={`nav${k.kind === kind ? " on" : ""}`}>{k.label} <small className="muted">{n(k.kind)}</small></Link>
         ))}
+        <Link href="/ops/records/notices" className="nav">Notices served</Link>
       </nav>
 
       {canAdd && (

@@ -8,6 +8,7 @@ import {
 import type { MapCell } from "@/lib/ops/map-layout";
 import { tentNumbers, type SheetSpec } from "@/lib/ops/map-sheet";
 import { tentState, type TentState } from "@/lib/ops/tent-state";
+import { useTheme } from "@/lib/ui/theme";
 
 export type TentInfo = {
   id: string; status: "open" | "offline"; animals: number; needs_cleanout: boolean; needs_replacement: boolean;
@@ -25,10 +26,9 @@ const LABEL: Record<TentState, string> = { occupied: "Occupied", ready: "Ready f
 export default function SiteMap({ cells, info, sheet, date }: { cells: MapCell[]; info: Record<string, TentInfo>; sheet: SheetSpec; date: string }) {
   const [sel, setSel] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1.15);
-  const [dark, setDark] = useState(false); // light by default (owner, 2026-12-17); each phone remembers its choice
+  const [theme, toggleTheme] = useTheme(); // the app's one Light / Dark setting (owner, 2026-12-17)
+  const dark = theme === "dark";
   const [full, setFull] = useState(false);
-  useEffect(() => { try { setDark(localStorage.getItem("olot-map-theme") === "dark"); } catch {} }, []);
-  const toggleTheme = () => setDark((d) => { try { localStorage.setItem("olot-map-theme", d ? "light" : "dark"); } catch {} return !d; });
   useEffect(() => {
     if (!full) return;
     const old = document.body.style.overflow;

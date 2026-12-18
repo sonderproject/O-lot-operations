@@ -5,7 +5,7 @@ export type Task = {
   id: string; title: string; details: string; site_code: string | null;
   assign_kind: "person" | "shift" | "everyone"; staff_ids: string[]; shift: number | null;
   repeat: "none" | "daily" | "weekly"; weekdays: number[]; starts_on: string; ends_on: string | null; active: boolean;
-  at?: string | null;
+  at?: string | null; auto_complete?: boolean;
 };
 export const REPEAT_LABEL = { none: "One time", daily: "Every day", weekly: "Weekly" } as const;
 export const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -43,4 +43,35 @@ function clockKey(t: Pick<Task, "shift" | "at">): number {
 /** Board order: shift 1, 2, 3, then any time; by time within a shift (untimed last), then title. */
 export function byShift(a: Pick<Task, "shift" | "title" | "at">, b: Pick<Task, "shift" | "title" | "at">): number {
   return (a.shift ?? 9) - (b.shift ?? 9) || clockKey(a) - clockKey(b) || a.title.localeCompare(b.title);
+}
+
+// Timing (owner, 2026-12-17). A task is due at its time; untimed, at the end of its shift; with no shift,
+// at the end of the day. Minutes count from midnight of the task's day (3rd shift runs past 1440).
+export const SHIFT_END_MIN: Record<number, number> = { 1: 15 * 60, 2: 23 * 60, 3: 24 * 60 + 7 * 60 };
+export const WINDOW_MIN = 120; // Today shows what's due in the next 2 hours, plus anything late
+
+export function dueMin(t: Pick<Task, "shift" | "at">): number {
+  if (t.at) return clockKey(t);
+  return t.shift ? SHIFT_END_MIN[t.shift] ?? 1440 : 1440;
+}
+
+/** The shelter clock as minutes from midnight of `day` (negative before it, past 1440 after it). */
+export function minutesInto(day: string, clock: { day: string; minutes: number }): number {
+  const days = Math.round((Date.parse(`${clock.day}T12:00:00Z`) - Date.parse(`${day}T12:00:00Z`)) / 86_400_000);
+  return days * 1440 + clock.minutes;
+}
+
+/** Auto-complete tasks (Admin picks; daily ones by default) count as done once their time has passed. */
+export function autoDone(t: Pick<Task, "shift" | "at" | "auto_complete">, day: string, clock: { day: string; minutes: number }): boolean {
+  return !!t.auto_complete && dueMin(t) <= minutesInto(day, clock);
+}
+
+export type TaskState = "done" | "auto" | "skipped" | "late" | "now" | "soon";
+/** done / auto (green), late or due within 2 hours (orange), coming up later (teal), skipped today. */
+export function taskState(t: Pick<Task, "shift" | "at" | "auto_complete">, day: string, clock: { day: string; minutes: number }, done: boolean, skipped = false): TaskState {
+  if (done) return "done";
+  if (skipped) return "skipped";
+  if (autoDone(t, day, clock)) return "auto";
+  const left = dueMin(t) - minutesInto(day, clock);
+  return left < 0 ? "late" : left <= WINDOW_MIN ? "now" : "soon";
 }

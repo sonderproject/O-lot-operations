@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { canHandoff, requireLead, requireUser } from "@/lib/auth";
+import { canHandoff, requireAdmin, requireLead, requireUser } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
 import { loadTents } from "@/lib/ops/tents";
 import ChoiceField from "@/components/ops/ChoiceField";
@@ -54,8 +54,7 @@ async function move(tentId: string, pid: string, fd: FormData) {
 
 async function exitPerson(tentId: string, pid: string, fd: FormData) {
   "use server";
-  await requireLead();
-  const me = await requireLead();
+  const me = await requireAdmin(); // exits are Admin only (owner, 2026-12-17)
   const sb = await supabase();
   const { data: p } = await sb.from("participants").select("full_name,uid,created_at").eq("id", pid).maybeSingle();
   const { data: t } = await sb.from("tents").select("code").eq("id", tentId).maybeSingle();
@@ -114,6 +113,7 @@ const MSG: Record<string, string> = {
 export default async function TentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ err?: string; ok?: string }> }) {
   const me = await requireUser();
   const lead = canHandoff(me);
+  const admin = me.role === "admin";
   const { id } = await params;
   const sp = await searchParams;
   const msg = sp.err ? MSG[`err=${sp.err}`] : sp.ok ? MSG[`ok=${sp.ok}`] : null;
@@ -173,7 +173,7 @@ export default async function TentPage({ params, searchParams }: { params: Promi
               <form action="/ops/records" className="row" style={{ marginTop: 6 }}>
                 <input type="hidden" name="pid" value={p.id} />
                 <select className="input grow" name="k" aria-label="Tracker">
-                  {KINDS.filter((k) => !k.leadOnly || lead).map((k) => <option key={k.kind} value={k.kind}>{k.label}</option>)}
+                  {KINDS.filter((k) => !k.adminOnly || admin).map((k) => <option key={k.kind} value={k.kind}>{k.label}</option>)}
                 </select>
                 <button className="btn small">Add record</button>
               </form>
@@ -204,7 +204,7 @@ export default async function TentPage({ params, searchParams }: { params: Promi
                   </select>
                   <button className="btn small">Move</button>
                 </form></details>
-              {lead && <details><summary>Exit from the program</summary>
+              {admin && <details><summary>Exit from the program</summary>
                 <form action={exitPerson.bind(null, tent.id, p.id)} className="stack" style={{ marginTop: 8 }}>
                   <label>Reason for exit<ChoiceField name="reason" max={200} options={choices.exit_reason ?? []} label="Reason for exit" /></label>
                   <label>Suspension time, if any<ChoiceField name="suspension" max={60} options={choices.suspension_time ?? []} label="Suspension time" /></label>

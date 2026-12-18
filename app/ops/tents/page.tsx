@@ -87,7 +87,7 @@ export default async function Tents({ searchParams }: { searchParams: Promise<{ 
           );
         })}
       </section>
-      {me.role === "staff" && <p className="muted" style={{ fontSize: ".85rem" }}>Anyone can move people in, move them to another tent or fix a name or UID. Exits are done by a Lead or Admin.</p>}
+      {me.role !== "admin" && <p className="muted" style={{ fontSize: ".85rem" }}>Anyone can move people in, move them to another tent or fix a name or UID. Exits are done by an Admin.</p>}
     </>
   );
 }

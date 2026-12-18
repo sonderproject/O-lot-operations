@@ -10,25 +10,20 @@ import { rosterFor } from "@/lib/ops/roster";
 import { SHIFT_LABEL, addDays, dayLabel, isDay, isoWeekday, shelterNow, timeLabel } from "@/lib/ops/time";
 import ScrollTo from "@/components/ops/ScrollTo";
 import TickForm from "@/components/ops/TickForm";
-import { REPEAT_LABEL, WEEKDAY_SHORT, assigneeLabel, byShift, isMine, occursOn, type Task } from "@/lib/ops/tasks";
+import { toggleDone } from "@/lib/ops/task-actions";
+import { myShifts } from "@/lib/ops/my-shifts";
+import { REPEAT_LABEL, WEEKDAY_SHORT, assigneeLabel, byShift, isMine, occursOn, taskState, type Task, type TaskState } from "@/lib/ops/tasks";
 
 // Owner's rules (2026-12-16): one shared board everyone sees. Lead/Admin add, assign, change and remove.
 // Staff comment on any task and check off tasks assigned to them or to a shift they're working.
 
 type Sb = Awaited<ReturnType<typeof supabase>>;
 const text = (fd: FormData, k: string, max: number) => String(fd.get(k) ?? "").trim().slice(0, max);
-const safeBack = (v: unknown) => (typeof v === "string" && /^\/ops(\/tasks)?(\?day=\d{4}-\d{2}-\d{2})?$/.test(v) ? v : "/ops/tasks");
 function back(to: string, hash = "", msg = ""): never {
   revalidatePath("/ops", "layout");
   // Server-action redirects drop the #fragment, so the row to scroll back to rides in ?at=.
   const q = [msg, hash && `at=${hash}`].filter(Boolean).join("&");
   redirect(q ? `${to}${to.includes("?") ? "&" : "?"}${q}` : to);
-}
-
-async function myShifts(sb: Sb, me: Me, day: string): Promise<number[]> {
-  if (!me.staffId) return [];
-  const [{ staff, patterns }, events] = await Promise.all([loadBase(sb), loadEvents(sb, day, day)]);
-  return ([1, 2, 3] as const).filter((s) => rosterFor(day, isoWeekday(day), s, staff, patterns, events).working.some((w) => w.staff.id === me.staffId));
 }
 
 /** Read the add/edit form into a task row. Returns null if it doesn't add up. */
@@ -58,7 +53,7 @@ async function addTask(day: string, fd: FormData) {
   const me = await requireLead();
   const row = readTask(fd, day);
   if (!row) back(`/ops/tasks?day=${day}`, "", "err=form");
-  const { data, error } = await (await supabase()).from("tasks").insert({ ...row, created_by: me.id }).select("id").maybeSingle();
+  const { data, error } = await (await supabase()).from("tasks").insert({ ...row, auto_complete: row!.repeat === "daily", created_by: me.id }).select("id").maybeSingle();
   back(`/ops/tasks?day=${day}`, data ? `t-${data.id}` : "", error ? "err=save" : "ok=added");
 }
 
@@ -78,29 +73,14 @@ async function removeTask(id: string, day: string) {
   back(`/ops/tasks?day=${day}`, "", "ok=removed");
 }
 
-async function toggleDone(id: string, day: string, fd: FormData) {
+/** Lead/Admin: take a repeating task off one day only, or put it back. */
+async function skipToday(id: string, day: string, skip: boolean) {
   "use server";
-  const me = await requireUser();
-  const to = safeBack(fd.get("back"));
-  const row = `${fd.get("row") === "m" ? "m" : "t"}-${id}`;
+  await requireLead();
   const sb = await supabase();
-  const want = fd.get("want"); // "on" / "off": what the tap asked for, so a repeat tap never undoes it
-  const { data: done } = await sb.from("task_done").select("done_by").eq("task_id", id).eq("day", day).maybeSingle();
-  if (done && want === "on") back(to, row);
-  if (!done && want === "off") back(to, row);
-  if (done) {
-    if (!canHandoff(me) && done.done_by !== me.id) back(to, row, "err=notyours");
-    await sb.from("task_done").delete().eq("task_id", id).eq("day", day);
-    back(to, row);
-  }
-  if (!canHandoff(me)) {
-    const today = shelterNow().day;
-    if (day !== today && day !== addDays(today, -1)) back(to, row, "err=day");
-    const { data: t } = await sb.from("tasks").select("assign_kind,staff_ids,shift").eq("id", id).maybeSingle();
-    if (!t || !isMine(t as Task, me.staffId, await myShifts(sb, me, day))) back(to, row, "err=notyours");
-  }
-  const { error } = await sb.from("task_done").insert({ task_id: id, day, done_by: me.id });
-  back(to, row, error ? "err=save" : "");
+  if (skip) await sb.from("task_skips").upsert({ task_id: id, day }, { onConflict: "task_id,day" });
+  else await sb.from("task_skips").delete().eq("task_id", id).eq("day", day);
+  back(`/ops/tasks?day=${day}`, `t-${id}`, skip ? "ok=skipped" : "ok=unskipped");
 }
 
 async function addComment(id: string, day: string, fd: FormData) {
@@ -123,6 +103,7 @@ const MSG: Record<string, string> = {
   "err=form": "Give the task a title (and pick days for a weekly task).", "err=save": "Couldn't save. Try again.",
   "err=notyours": "You can check off tasks assigned to you or your shift. Ask a Lead to change others.",
   "err=day": "Tasks can be checked off today only.", "ok=added": "Task added.", "ok=saved": "Saved.", "ok=removed": "Task removed.",
+  "ok=skipped": "Skipped for today only. It's back tomorrow.", "ok=unskipped": "Back on today's list.",
 };
 
 function TaskFields({ t, day, staff, sites }: { t?: Task; day: string; staff: { id: string; full_name: string }[]; sites: { code: string; name: string }[] }) {
@@ -174,17 +155,22 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
   const day = isDay(sp.day) ? sp.day : clock.day;
   const msg = sp.err ? MSG[`err=${sp.err}`] : sp.ok ? MSG[`ok=${sp.ok}`] : null;
   const sb = await supabase();
-  const [{ data: taskRows }, { data: doneRows }, { data: comments }, { data: people }, { data: siteRows }, { staff }, mine] = await Promise.all([
-    sb.from("tasks").select("id,title,details,site_code,assign_kind,staff_ids,shift,repeat,weekdays,starts_on,ends_on,active,at").eq("active", true).lte("starts_on", day),
+  const [{ data: taskRows }, { data: doneRows }, { data: comments }, { data: people }, { data: siteRows }, { staff }, mine, { data: skipRows }] = await Promise.all([
+    sb.from("tasks").select("id,title,details,site_code,assign_kind,staff_ids,shift,repeat,weekdays,starts_on,ends_on,active,at,auto_complete").eq("active", true).lte("starts_on", day),
     sb.from("task_done").select("task_id,done_by,done_at").eq("day", day),
     sb.from("task_comments").select("id,task_id,author,body,created_at").eq("day", day).order("created_at"),
     sb.from("profiles").select("id,full_name,email"),
     sb.from("sites").select("code,name,active").order("sort"),
     loadBase(sb),
     myShifts(sb, me, day),
+    sb.from("task_skips").select("task_id").eq("day", day),
   ]);
   const tasks = ((taskRows ?? []) as Task[]).filter((t) => occursOn(t, day)).sort(byShift);
   const done = new Map((doneRows ?? []).map((d) => [d.task_id, d]));
+  const skipped = new Set((skipRows ?? []).map((r) => r.task_id));
+  // Colour by state (owner, 2026-12-17): green done (or auto-done once its time passed), orange due now / late, teal coming up.
+  const stateOf = (t: Task): TaskState => taskState(t, day, clock, done.has(t.id), skipped.has(t.id));
+  const counts = (list: Task[]) => { const on = list.filter((t) => !skipped.has(t.id)); return { done: on.filter((t) => ["done", "auto"].includes(stateOf(t))).length, all: on.length }; };
   const who = new Map((people ?? []).map((p) => [p.id, p.full_name || p.email]));
   const staffName = new Map(staff.map((s) => [s.id, s.full_name]));
   const activeStaff = staff.filter((s) => s.active).sort((a, b) => a.full_name.localeCompare(b.full_name));
@@ -195,27 +181,34 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
   const assignee = (t: Task) => assigneeLabel(t, staffName, SHIFT_LABEL);
   const time = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit" });
   const myTasks = tasks.filter((t) => isMine(t, me.staffId, mine));
-  const doneCount = tasks.filter((t) => done.has(t.id)).length;
+  const total = counts(tasks), mineCount = counts(myTasks);
   const groups = [1, 2, 3, null].map((s) => ({ s, list: tasks.filter((t) => (t.shift ?? null) === s) })).filter((g) => g.list.length);
   const here = `/ops/tasks?day=${day}`;
   const stamp = Date.now();
 
   const Row = ({ t, mineList }: { t: Task; mineList?: boolean }) => {
     const d = done.get(t.id);
+    const st = stateOf(t);
     const cs = (comments ?? []).filter((c) => c.task_id === t.id);
     return (
-      <div id={`${mineList ? "m" : "t"}-${t.id}`} className={`li task${d ? " done" : ""}`} style={{ scrollMarginTop: 70 }}>
+      <div id={`${mineList ? "m" : "t"}-${t.id}`} className={`li task st-${st}${d || st === "auto" ? " done" : ""}`} style={{ scrollMarginTop: 70 }}>
         <div className="row" style={{ alignItems: "flex-start" }}>
-          {canCheck(t) ? (
+          {st === "auto" ? <span className="tick ro on" title="Auto-completed" aria-label="Auto-completed">✓</span>
+          : st === "skipped" ? <span className="tick ro" aria-hidden="true">–</span>
+          : canCheck(t) ? (
             <TickForm action={toggleDone.bind(null, t.id, day)} done={!!d} title={t.title} back={here} row={mineList ? "m" : "t"} stamp={stamp} />
           ) : <span className={`tick ro${d ? " on" : ""}`} aria-hidden="true">{d ? "✓" : ""}</span>}
           <div className="grow">
             <b className="ttl">{t.at && <span className="muted" style={{ fontWeight: 600 }}>{timeLabel(t.at)} · </span>}{t.title}</b>
             <div className="muted" style={{ fontSize: ".82rem" }}>
               {assignee(t)}{t.site_code && ` · ${siteName.get(t.site_code)}`}{t.repeat !== "none" && ` · ${t.repeat === "weekly" ? t.weekdays.map((w) => WEEKDAY_SHORT[w - 1]).join(", ") : REPEAT_LABEL.daily}`}
-              {d && <> · <span style={{ color: "var(--accent-strong)" }}>Done by {who.get(d.done_by) ?? "someone"}, {time(d.done_at)}</span></>}
+              {d && <> · <span className="st-note">Done by {who.get(d.done_by) ?? "someone"}, {time(d.done_at)}</span></>}
+              {st === "auto" && <> · <span className="st-note">Auto-completed</span></>}
+              {st === "skipped" && <> · <span>Skipped today</span></>}
+              {(st === "late" || st === "now") && <> · <span className="st-note">{st === "late" ? "Late" : "Due now"}</span></>}
             </div>
           </div>
+          {lead && st === "skipped" && <form action={skipToday.bind(null, t.id, day, false)}><button className="btn small">Put back on today</button></form>}
         </div>
         <details style={{ marginLeft: 40 }} open={!mineList && sp.open === t.id}>
           <summary className="muted" style={{ fontSize: ".85rem" }}>{cs.length ? `${cs.length} comment${cs.length > 1 ? "s" : ""}` : "Comment"}{t.details && " · details"}</summary>
@@ -232,6 +225,8 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
               <input className="input grow" name="body" maxLength={500} placeholder="Write a comment" aria-label="Comment" autoComplete="off" />
               <button className="btn small">Post</button>
             </form>
+            {lead && t.repeat !== "none" && !d && st !== "skipped" && <form action={skipToday.bind(null, t.id, day, true)}>
+              <button className="btn small">Skip today only</button></form>}
             {lead && <details><summary className="muted" style={{ fontSize: ".85rem" }}>Edit task</summary>
               <form action={editTask.bind(null, t.id, day)} className="stack" style={{ marginTop: 6 }}>
                 <TaskFields t={t} day={day} staff={activeStaff} sites={sites} />
@@ -272,13 +267,13 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
 
       {me.staffId && <section className="card list">
         <div className="row"><h2 className="section-title grow">My tasks</h2>
-          <span className="tag">{myTasks.filter((t) => done.has(t.id)).length} of {myTasks.length} done</span></div>
+          <span className={`tag${mineCount.all && mineCount.done === mineCount.all ? " ok" : ""}`}>{mineCount.done} of {mineCount.all} done</span></div>
         {myTasks.length ? myTasks.map((t) => <Row key={t.id} t={t} mineList />) : <p className="muted" style={{ margin: 0 }}>Nothing assigned to you{mine.length ? " or your shift" : ""} {isToday ? "today" : "this day"}.</p>}
       </section>}
 
       <FilterList rows=".li.task" groups=".list > .stack, .list" placeholder="Search tasks, people or shifts" />
       <section className="card list">
-        <div className="row"><h2 className="section-title grow">Everyone&apos;s tasks</h2><span className="tag">{doneCount} of {tasks.length} done</span></div>
+        <div className="row"><h2 className="section-title grow">{isToday ? "Today\u2019s tasks" : `Tasks for ${dayLabel(day)}`}</h2><span className={`tag${total.all && total.done === total.all ? " ok" : ""}`}>{total.done} of {total.all} done</span></div>
         {tasks.length === 0 && <p className="muted" style={{ margin: 0 }}>No tasks {isToday ? "today" : "this day"}.{lead ? " Add one above." : ""}</p>}
         {groups.map((g) => (
           <div key={String(g.s)} className="stack" style={{ gap: 0 }}>

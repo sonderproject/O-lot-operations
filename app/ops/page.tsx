@@ -8,7 +8,10 @@ import { supabase } from "@/lib/supabase/server";
 import { loadBase, loadEvents, loadPosts, minFor } from "@/lib/ops/data";
 import { KIND_LABEL, rosterFor, shiftStatus } from "@/lib/ops/roster";
 import { loadTents } from "@/lib/ops/tents";
-import { isMine, occursOn, type Task } from "@/lib/ops/tasks";
+import { assigneeLabel, byShift, isMine, occursOn, taskState, type Task, type TaskState } from "@/lib/ops/tasks";
+import TickForm from "@/components/ops/TickForm";
+import { toggleDone } from "@/lib/ops/task-actions";
+import { resolveNotice } from "@/lib/ops/notice-actions";
 import { ROUND_SHORT, currentRound, needsEscalation } from "@/lib/ops/wellness";
 import { SHIFT_LABEL, addDays, currentShift, dayLabel, isoWeekday, prevShift, shelterNow, timeLabel } from "@/lib/ops/time";
 
@@ -18,6 +21,8 @@ async function acknowledge(id: string) {
   await (await supabase()).from("handoff_acks").insert({ handoff_id: id, profile_id: me.id });
   revalidatePath("/ops", "layout");
 }
+
+type Change = { at: string; action: string; full_name: string | null; old_tent: string | null; new_tent: string | null; was_active: boolean | null; is_active: boolean | null; tent: string | null; cleanout: boolean | null; replacement: boolean | null };
 
 export default async function Today({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
   const me = await requireUser();
@@ -29,7 +34,9 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const handoffsOn = canHandoff(me);
   const none = Promise.resolve({ data: [] as { id: string; day: string; shift: number; body: string; follow_ups: string; incidents: string; notices: string; author_id: string; created_at: string; handoff_id?: string }[] });
   const round = currentRound(clock.minutes);
-  const [{ staff, patterns, shiftTypes }, events, { posts, sites }, assigns, note, handoffs, acks, tentData, roundChecks, taskRows, taskDone, { data: authors }] = await Promise.all([
+  const taskDay = now.day; // the 3rd shift's tasks belong to the day it started, also after midnight
+  const since = me.awaySince ?? null;
+  const [{ staff, patterns, shiftTypes }, events, { posts, sites }, assigns, note, handoffs, acks, tentData, roundChecks, taskRows, taskDone, { data: authors }, taskSkips, { data: changes }, { data: notices }] = await Promise.all([
     loadBase(sb),
     loadEvents(sb, now.day, addDays(now.day, 6)),
     loadPosts(sb),
@@ -39,9 +46,13 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
     handoffsOn ? sb.from("handoff_acks").select("handoff_id").eq("profile_id", me.id) : Promise.resolve({ data: [] as { handoff_id: string }[] }),
     loadTents(sb, clock.day),
     sb.from("wellness_checks").select("participant_id").eq("day", clock.day).eq("round", round),
-    sb.from("tasks").select("id,title,assign_kind,staff_ids,shift,repeat,weekdays,starts_on,ends_on,active,at").eq("active", true).lte("starts_on", clock.day),
-    sb.from("task_done").select("task_id").eq("day", clock.day),
+    sb.from("tasks").select("id,title,assign_kind,staff_ids,shift,repeat,weekdays,starts_on,ends_on,active,at,auto_complete").eq("active", true).lte("starts_on", taskDay),
+    sb.from("task_done").select("task_id").eq("day", taskDay),
     handoffsOn ? sb.from("profiles").select("id,full_name,email") : Promise.resolve({ data: [] as { id: string; full_name: string; email: string }[] }),
+    sb.from("task_skips").select("task_id").eq("day", taskDay),
+    since ? sb.rpc("changes_since", { p_since: since }) : Promise.resolve({ data: [] as Change[] }),
+    // Notice deadlines (declutter etc.; TOS ones only reach Admins, by RLS): open ones due within 3 days or late.
+    sb.from("notice_serves").select("id,title,category,due_on,participant_id,participants(full_name,tent_id)").is("resolved_at", null).not("due_on", "is", null).lte("due_on", addDays(clock.day, 3)).order("due_on").limit(20),
   ]);
   // Wellness: progress on the current round, 2-miss flags for everyone, 3+ alerts for Lead/Admin.
   const openTent = new Map(tentData.tents.filter((t) => t.status === "open").map((t) => [t.id, t]));
@@ -66,11 +77,30 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const mine = me.staffId ? Array.from({ length: 7 }, (_, i) => addDays(clock.day, i)).flatMap((d) =>
     ([1, 2, 3] as const).filter((s) => rosterFor(d, isoWeekday(d), s, staff, patterns, events).working.some((w) => w.staff.id === me.staffId)).map((s) => ({ d, s }))) : [];
 
-  // Tasks: mine today (assigned to me, or to a shift I'm working today).
-  const myShiftsToday = me.staffId ? ([1, 2, 3] as const).filter((s) => rosterFor(clock.day, isoWeekday(clock.day), s, staff, patterns, events).working.some((w) => w.staff.id === me.staffId)) : [];
-  const todayTasks = ((taskRows.data ?? []) as Task[]).filter((t) => occursOn(t, clock.day));
+  // Tasks (owner, 2026-12-17): what's due in the next 2 hours plus anything late, colour coded.
+  const myShiftsToday = me.staffId ? ([1, 2, 3] as const).filter((s) => rosterFor(taskDay, isoWeekday(taskDay), s, staff, patterns, events).working.some((w) => w.staff.id === me.staffId)) : [];
+  const skipped = new Set((taskSkips.data ?? []).map((k) => k.task_id));
+  const todayTasks = ((taskRows.data ?? []) as Task[]).filter((t) => occursOn(t, taskDay) && !skipped.has(t.id)).sort(byShift);
   const doneIds = new Set((taskDone.data ?? []).map((d) => d.task_id));
+  const stateOf = (t: Task): TaskState => taskState(t, taskDay, clock, doneIds.has(t.id));
+  const isDone = (t: Task) => ["done", "auto"].includes(stateOf(t));
   const myTasks = todayTasks.filter((t) => isMine(t, me.staffId, [...myShiftsToday]));
+  const nowTasks = todayTasks.filter((t) => ["late", "now"].includes(stateOf(t)))
+    .sort((a, b) => Number(isMine(b, me.staffId, [...myShiftsToday])) - Number(isMine(a, me.staffId, [...myShiftsToday])));
+  const canTick = (t: Task) => handoffsOn || isMine(t, me.staffId, [...myShiftsToday]);
+  const tentCode = new Map(tentData.tents.map((t) => [t.id, t.code]));
+  const stamp = Date.now();
+  // Since your last shift: roster changes and new tent flags since this person was last on.
+  const news = ((changes ?? []) as Change[]).flatMap((c) => {
+    if (c.action === "flag") return [{ at: c.at, cls: "late", text: `Tent ${tentCode.get(c.tent!) ?? "?"} flagged: ${c.cleanout ? "needs clean-out" : "needs replacing"}` }];
+    if (c.action === "INSERT") return [{ at: c.at, cls: "ok", text: `New intake · ${c.full_name}${c.new_tent ? ` · Tent ${tentCode.get(c.new_tent) ?? "?"}` : ""}` }];
+    if (c.action === "UPDATE" && c.was_active && c.is_active === false) return [{ at: c.at, cls: "warn", text: `Exited · ${c.full_name}` }];
+    if (c.action === "UPDATE" && c.is_active && c.old_tent !== c.new_tent && c.new_tent) return [{ at: c.at, cls: "soon", text: `Moved · ${c.full_name} · ${c.old_tent ? `${tentCode.get(c.old_tent) ?? "?"} → ` : ""}${tentCode.get(c.new_tent) ?? "?"}` }];
+    return [];
+  }).reverse();
+  const sinceLabel = since ? new Date(since).toLocaleString("en-US", { timeZone: "America/Los_Angeles", weekday: "short", hour: "numeric", minute: "2-digit" }) : "";
+  const staffName = new Map(staff.map((s) => [s.id, s.full_name]));
+  const dueTag = (d: string) => (d < clock.day ? { cls: "urgent", text: "Late" } : d === clock.day ? { cls: "late", text: "Due today" } : { cls: "soon", text: `Due ${dayLabel(d)}` });
 
   return (
     <>
@@ -91,17 +121,57 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         </section>
       ))}
 
-      <section className="card">
-        <div className="row"><h2 className="section-title grow">My tasks</h2>
-          <span className={`tag ${myTasks.length && myTasks.every((t) => doneIds.has(t.id)) ? "ok" : ""}`}>{myTasks.filter((t) => doneIds.has(t.id)).length} of {myTasks.length} done</span></div>
-        {myTasks.length > 0 && <ul className="checks">{myTasks.map((t) => (
-          <li key={t.id}><Link href={`/ops/tasks#m-${t.id}`}>{doneIds.has(t.id) ? "✓ " : ""}{t.title}</Link></li>
-        ))}</ul>}
-        <div className="row"><Link className="btn small" href="/ops/tasks">Open task board</Link>
-          <span className="muted" style={{ fontSize: ".85rem" }}>{todayTasks.filter((t) => doneIds.has(t.id)).length} of {todayTasks.length} done for everyone</span></div>
+      <section className="card list accent-teal">
+        <div className="row"><h2 className="section-title grow">Tasks · next 2 hours</h2>
+          <span className={`tag ${nowTasks.some((t) => stateOf(t) === "late") ? "late" : nowTasks.length ? "soon" : "ok"}`}>{nowTasks.length ? `${nowTasks.length} to do` : "All caught up"}</span></div>
+        {nowTasks.slice(0, 10).map((t) => {
+          const st = stateOf(t);
+          return (
+            <div key={t.id} id={`m-${t.id}`} className={`li task st-${st}`}>
+              <div className="row" style={{ alignItems: "flex-start" }}>
+                {canTick(t) ? <TickForm action={toggleDone.bind(null, t.id, taskDay)} done={false} title={t.title} back="/ops" row="m" stamp={stamp} />
+                  : <span className="tick ro" aria-hidden="true" />}
+                <div className="grow">
+                  <b className="ttl">{t.at && <span className="muted" style={{ fontWeight: 600 }}>{timeLabel(t.at)} · </span>}{t.title}</b>
+                  <div className="muted" style={{ fontSize: ".82rem" }}>{assigneeLabel(t, staffName, SHIFT_LABEL)} · <span className="st-note">{st === "late" ? "Late" : "Due now"}</span></div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+        {nowTasks.length > 10 && <p className="muted" style={{ margin: 0 }}>+{nowTasks.length - 10} more on the board.</p>}
+        {nowTasks.length === 0 && <p className="muted" style={{ margin: 0 }}>Nothing due in the next 2 hours.</p>}
+        <div className="row">
+          <Link className="btn small" href="/ops/tasks">See all</Link>
+          {me.staffId && <span className={`tag ${myTasks.length && myTasks.every(isDone) ? "ok" : "soon"}`}>My tasks {myTasks.filter(isDone).length} of {myTasks.length}</span>}
+          <span className={`tag ${todayTasks.length && todayTasks.every(isDone) ? "ok" : ""}`}>Today&apos;s tasks {todayTasks.filter(isDone).length} of {todayTasks.length}</span>
+        </div>
       </section>
 
-      <section className="card stack">
+      {(notices ?? []).length > 0 && <section className="card list">
+        <h2 className="section-title">Notice deadlines</h2>
+        {(notices ?? []).map((n) => {
+          const p = (Array.isArray(n.participants) ? n.participants[0] : n.participants) as { full_name: string; tent_id: string | null } | null;
+          const due = dueTag(n.due_on!);
+          return (
+            <div key={n.id} className="li row">
+              <span className="grow"><b>{n.title}</b><br /><span className="muted" style={{ fontSize: ".85rem" }}>{p?.tent_id ? `Tent ${tentCode.get(p.tent_id) ?? "?"} · ` : ""}{p?.full_name ?? "Client"}</span></span>
+              <span className={`tag ${due.cls}`}>{due.text}</span>
+              <form action={resolveNotice.bind(null, n.id)}><button className="btn small">Done</button></form>
+            </div>
+          );
+        })}
+      </section>}
+
+      {since && <section className="card list">
+        <div className="row"><h2 className="section-title grow">Since your last shift</h2><span className="muted" style={{ fontSize: ".85rem" }}>since {sinceLabel}</span></div>
+        {news.length ? news.slice(0, 12).map((n, i) => (
+          <div key={i} className="li row"><span className={`dot ${n.cls}`} aria-hidden="true" /><span className="grow">{n.text}</span></div>
+        )) : <p className="muted" style={{ margin: 0 }}>No intakes, moves, exits or new tent flags.</p>}
+        {news.length > 12 && <p className="muted" style={{ margin: 0 }}>+{news.length - 12} more. <Link href="/ops/tents">Open the roster</Link></p>}
+      </section>}
+
+      <section className="card stack accent-forest">
         <div className="row"><h2 className="section-title grow">Tents</h2><Link className="btn primary small" href="/ops/tents/intake">New intake</Link></div>
         {sites.filter((s) => s.active).map((s) => {
           const ts = tentData.tents.filter((t) => t.site_code === s.code);
@@ -110,7 +180,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         })}
       </section>
 
-      <section className="card">
+      <section className="card accent-orange">
         <div className="row"><h2 className="section-title grow">Wellness · {ROUND_SHORT[round]}</h2>
           <span className={`tag ${checkedNow.size >= housed.length && housed.length ? "ok" : "warn"}`}>{housed.filter((p) => checkedNow.has(p.id)).length} of {housed.length} checked</span></div>
         {handoffsOn && alerts.length > 0 && <div className="err">{alerts.length} {alerts.length === 1 ? "person has" : "people have"} missed 3+ checks in a row and need follow-up.</div>}
@@ -120,7 +190,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         <div className="row"><Link className="btn primary small" href="/ops/wellness">Start check</Link><Link className="btn small" href="/ops/forms">Print roster</Link></div>
       </section>
 
-      <section className="card">
+      <section className="card accent-teal">
         <div className="row"><h2 className="section-title grow">On shift</h2>
           <span className={`tag ${status === "gap" ? "warn" : "ok"}`}>{r.working.length} of {min} needed</span></div>
         {status === "gap" && <div className="err">Short {min - r.working.length}. <Link href={`/ops/coverage?day=${now.day}`}>Arrange coverage</Link></div>}

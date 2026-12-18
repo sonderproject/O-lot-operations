@@ -2,7 +2,7 @@
 // everything else sits in the Menu, grouped. One list drives the phone tab bar, the Menu
 // sheet and the computer top bar, so they never disagree.
 
-export type NavKey = "today" | "tasks" | "posts" | "handoff" | "wellness" | "tents" | "map" | "supplies" | "records" | "forms" | "schedule" | "coverage" | "team" | "activity";
+export type NavKey = "today" | "tasks" | "posts" | "handoff" | "wellness" | "tents" | "map" | "supplies" | "records" | "forms" | "schedule" | "coverage" | "team" | "activity" | "admin";
 export type NavItem = { key: NavKey; href: string; label: string };
 export type NavWho = { admin: boolean; lead: boolean; position: "shelter_staff" | "case_manager" | null };
 
@@ -21,6 +21,7 @@ export const NAV: Record<NavKey, NavItem> = {
   coverage: { key: "coverage", href: "/ops/coverage", label: "Coverage" },
   team: { key: "team", href: "/ops/team", label: "Team" },
   activity: { key: "activity", href: "/ops/activity", label: "Activity" },
+  admin: { key: "admin", href: "/ops/admin", label: "Admin panel" },
 };
 
 /** The four tabs one tap away on a phone. Leads use the operations tabs (assumption). */
@@ -38,7 +39,7 @@ export function groupsFor(w: NavWho): { title: string; items: NavKey[] }[] {
     { title: "Clients", items: ["records", "forms"] },
     { title: "Staff", items: ["schedule", "coverage"] },
   ];
-  if (w.admin) g.push({ title: "Admin", items: ["team", "activity"] });
+  if (w.admin) g.push({ title: "Admin", items: ["admin", "team", "activity"] });
   return g;
 }
 

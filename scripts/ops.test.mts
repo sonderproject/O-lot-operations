@@ -217,3 +217,36 @@ test("Excel sync: a new sheet row (no App ID), columns in any order", () => {
   assert.equal(back.tent, "B2");
   assert.equal(back.client_name, "Sam Roe");
 });
+
+import { autoDone, dueMin, minutesInto, taskState } from "../lib/ops/tasks.ts";
+test("task timing: due time, shift end, auto-complete, 2-hour window", () => {
+  const day = "2026-12-17";
+  assert.equal(dueMin({ shift: 1, at: "10:00:00" }), 600);
+  assert.equal(dueMin({ shift: 3, at: "01:30:00" }), 1440 + 90); // 3rd shift past midnight
+  assert.equal(dueMin({ shift: 2, at: null }), 23 * 60);          // untimed: end of its shift
+  assert.equal(dueMin({ shift: 3, at: null }), 1440 + 420);
+  assert.equal(dueMin({ shift: null, at: null }), 1440);          // no shift: end of day
+  assert.equal(minutesInto(day, { day: "2026-12-18", minutes: 60 }), 1500);
+  const t = { shift: 1, at: "10:00:00", auto_complete: true };
+  assert.equal(autoDone(t, day, { day, minutes: 599 }), false);
+  assert.equal(autoDone(t, day, { day, minutes: 600 }), true);
+  assert.equal(autoDone({ ...t, auto_complete: false }, day, { day, minutes: 900 }), false);
+  assert.equal(autoDone(t, "2026-12-16", { day, minutes: 0 }), true); // yesterday's
+  const m = { ...t, auto_complete: false };
+  assert.equal(taskState(m, day, { day, minutes: 400 }, false), "soon");
+  assert.equal(taskState(m, day, { day, minutes: 480 }, false), "now");
+  assert.equal(taskState(m, day, { day, minutes: 601 }, false), "late");
+  assert.equal(taskState(m, day, { day, minutes: 601 }, true), "done");
+  assert.equal(taskState(t, day, { day, minutes: 601 }, false), "auto");
+  assert.equal(taskState(m, day, { day, minutes: 601 }, false, true), "skipped");
+});
+
+import { cleanFields, pdfSafe, typedBoxes } from "../lib/ops/notices.ts";
+test("notice fill-in spots: cleaned, typed boxes, safe text", () => {
+  const f = cleanFields([{ k: "name", page: 0, x: 100.123, y: 700, size: 11 }, { k: "bad", page: 0, x: 1, y: 1, size: 10 }, { k: "text", label: " Items ", page: 1, x: 5, y: 5, size: 40, w: 300 }, { k: "reason", page: 0, x: "1", y: 2, size: 10 }]);
+  assert.equal(f.length, 2);
+  assert.deepEqual(f[0], { k: "name", page: 0, x: 100.1, y: 700, size: 11 });
+  assert.equal(f[1].size, 24); assert.equal(f[1].label, "Items");
+  assert.deepEqual(typedBoxes([...f, { k: "reason", page: 0, x: 1, y: 1, size: 10 }, { k: "reason", page: 1, x: 1, y: 1, size: 10 }]).map((b) => b.key), ["text:Items", "reason"]);
+  assert.equal(pdfSafe("José’s “tent” – 🙂"), "José's \"tent\" - ");
+});

@@ -1,10 +1,10 @@
 "use client";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { finishUpload, startUpload } from "@/lib/ops/files-actions";
+import { finishUpload, startUpload, type Category } from "@/lib/ops/files-actions";
 
 /** Pick a file (PDF, Word or photo, up to 10 MB); it goes straight to private storage. */
-export default function Uploader({ kind, pid = null, label = "Upload a file", replaceId = null }: { kind: "template" | "client"; pid?: string | null; label?: string; replaceId?: string | null }) {
+export default function Uploader({ kind, pid = null, label = "Upload a file", replaceId = null, category = "form" }: { kind: "template" | "client"; pid?: string | null; label?: string; replaceId?: string | null; category?: Category }) {
   const input = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -14,14 +14,14 @@ export default function Uploader({ kind, pid = null, label = "Upload a file", re
     if (!file) return;
     setBusy(true); setMsg("Uploading…");
     try {
-      const s = await startUpload(kind, pid, file.size, file.type);
+      const s = await startUpload(kind, pid, file.size, file.type, category);
       if (!s.ok || !s.url || !s.path) { setMsg(s.msg ?? "Upload failed."); return; }
       const body = new FormData();
       body.append("cacheControl", "3600");
       body.append("", file);
       const res = await fetch(s.url, { method: "PUT", body, headers: { "x-upsert": "false", apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "" } });
       if (!res.ok) { setMsg("Upload failed. Check your signal and try again."); return; }
-      const f = await finishUpload(kind, pid, s.path, file.name, file.size, file.type, replaceId);
+      const f = await finishUpload(kind, pid, s.path, file.name, file.size, file.type, replaceId, category);
       setMsg(f.ok ? (replaceId ? "Replaced." : "Uploaded.") : f.msg ?? "Upload failed.");
       if (f.ok) router.refresh();
     } catch {
