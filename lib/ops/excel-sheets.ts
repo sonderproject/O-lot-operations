@@ -184,8 +184,9 @@ export function findRow(g: Grid, s: Section, t: Target, id: Ident): number {
 
 export type Cell = { row: number; col: number; value: string };
 
-/** The cells to write for this entry in grid row i: only known headers, never a formula cell, only where the value differs. */
-export function cellsFor(g: Grid, s: Section, t: Target, r: Rec, i: number): Cell[] {
+/** The cells to write for this entry in grid row i: only known headers, never a formula cell, only where the value differs.
+ *  blanksOnly: only fill empty cells (rows that already exist in the sheet). */
+export function cellsFor(g: Grid, s: Section, t: Target, r: Rec, i: number, blanksOnly = false): Cell[] {
   const out: Cell[] = [];
   for (const col of t.cols) {
     const j = colOf(s, col.h);
@@ -194,6 +195,7 @@ export function cellsFor(g: Grid, s: Section, t: Target, r: Rec, i: number): Cel
     const cur = g.values[i]?.[j];
     if (same(cur, v)) continue;
     if (!v && !txt(cur)) continue;
+    if (blanksOnly && txt(cur)) continue;   // a row already in Excel: never overwrite what's there
     out.push({ row: i, col: j, value: v });
   }
   return out;

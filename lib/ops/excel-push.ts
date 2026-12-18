@@ -117,7 +117,7 @@ export async function pushToExcel(): Promise<{ ok: boolean; report?: Report; err
       for (const s2 of [sec, ...secs.filter((x) => x !== sec)]) {
         if (m) row = findRow(gr, s2, t, m.ident);
         if (row < 0) row = findRow(gr, s2, t, identOf(r));
-        if (row >= 0) { const cells = cellsFor(gr, s2, t, r, row); if (cells.length) { await writeCells(ws.id, gr, cells); report.updated++; } else report.same++; break; }
+        if (row >= 0) { const cells = cellsFor(gr, s2, t, r, row, true); /* existing row: fill blanks only, never overwrite the sheet (Excel is the priority) */ if (cells.length) { await writeCells(ws.id, gr, cells); report.updated++; } else report.same++; break; }
       }
       if (row < 0) {
         const tb = await tableFor(ws.id, gr, sec);

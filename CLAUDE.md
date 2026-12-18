@@ -158,3 +158,14 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 ## Alerts (owner, 2026-12-18)
 - `/ops/alerts` (Menu → Daily), Lead and Admin only (staff get 404). Lists supplies staff marked Low or Out (Out first, who and when). "Ordered" moves an item to "Ordered, waiting" (undo button); it clears when staff tap Good (`markOrdered`, `supplies.ordered_at/ordered_by`, `db/migrations/20261224_supplies_ordered.sql`).
 - Badge with the open count on Menu and the Alerts item, plus a red card on Today for Lead/Admin. In-app only: no phone push or email notifications.
+
+## Moving a client to another bed (owner, 2026-12-18)
+- Two places, anyone signed in: the Map pop-up (tap a bed → **Move** next to the person → pick a bed, grouped by site → **Move here**, no page change) and the bed page (the Move picker and button show under each person, no fold-out). Shared server action `moveClient` (`lib/ops/move-actions.ts`); the bed page keeps its form post. Same rule as before: only open beds whose tent isn't flagged (database trigger too). The move shows on Today, the handoff, Roster, Map and the activity log.
+- There is no separate client profile: a client's page is their bed page.
+- Noted 2026-12-18: all 47 Site V beds are marked offline and empty, so none can be moved into until a Lead/Admin opens them.
+
+## Excel link (work in progress, 2026-12-18)
+- Built, not yet connected: Admin → Excel link (`/ops/admin/excel`): Connect Microsoft (delegated sign-in, `app/api/ms/*`, `lib/ops/ms-graph.ts`), paste the workbook's sharing link, sends every 2 minutes (pg_cron `olot-excel-push` → `/api/ms/push`, checked by `ms_link.cron_token`) or "Send now". Tables `ms_link`, `excel_row_map` (server key only). Needs `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` in Vercel.
+- Writes go into the sheets' own sections and headers (`lib/ops/excel-sheets.ts`, mirrors the importer); checked against the real workbook: about 99% of app entries found in their row. Never a formula cell. A row already in Excel only gets its empty cells filled (no overwrites); new entries go into the section's next empty row or a new row of its Excel table. Removals are listed, not deleted. Roster and supplies changes stay queued (not mapped yet).
+- Owner wants it tested on a copy of the workbook first.
+- To do before relying on it: write cells the app actually changed (from the audit log) so real edits reach existing rows.

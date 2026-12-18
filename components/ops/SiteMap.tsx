@@ -1,6 +1,8 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { moveClient } from "@/lib/ops/move-actions";
 import {
   ArrowLeft, ArrowRight, Ban, BatteryCharging, Bike, Briefcase, CalendarDays, Check, Cigarette, ClipboardList, Coffee,
   Droplets, FireExtinguisher, Building2, Lock, Fullscreen, Maximize2, Minimize2, Moon, Package, Sun, PawPrint, Toilet, User, Utensils, Wrench, Zap, ZoomIn, ZoomOut,
@@ -12,8 +14,9 @@ import { useTheme } from "@/lib/ui/theme";
 
 export type TentInfo = {
   id: string; status: "open" | "offline"; animals: number; needs_cleanout: boolean; needs_replacement: boolean;
-  people: { name: string; uid: string; streak: number }[];
+  people: { id: string; name: string; uid: string; streak: number }[];
 };
+export type MoveTarget = { id: string; code: string; site: string; n: number };
 
 type Icon = typeof Bike;
 const ICONS: Record<string, Icon> = {
@@ -23,8 +26,21 @@ const ICONS: Record<string, Icon> = {
 const LABEL: Record<TentState, string> = { occupied: "Occupied", ready: "Ready for intake", flagged: "Needs work", offline: "Not operational" };
 
 /** The site laid out exactly like the roster's Map tab, drawn as a modern site plan. Tap a tent to see who's in it. */
-export default function SiteMap({ cells, info, sheet, date }: { cells: MapCell[]; info: Record<string, TentInfo>; sheet: SheetSpec; date: string }) {
+export default function SiteMap({ cells, info, sheet, date, targets = [] }: { cells: MapCell[]; info: Record<string, TentInfo>; sheet: SheetSpec; date: string; targets?: MoveTarget[] }) {
   const [sel, setSel] = useState<string | null>(null);
+  // Move a client from the pop-up (owner, 2026-12-18): Move -> pick a bed -> Move here.
+  const router = useRouter();
+  const [moving, setMoving] = useState<string | null>(null);
+  const [to, setTo] = useState("");
+  const [moveMsg, setMoveMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
+  useEffect(() => { setMoving(null); setTo(""); setMoveMsg(null); }, [sel]);
+  const doMove = (pid: string, name: string) => start(async () => {
+    const dest = targets.find((t) => t.id === to);
+    const r = await moveClient(pid, to).catch(() => ({ ok: false, err: "No signal. Try again." }));
+    if (r.ok) { setMoving(null); setTo(""); setMoveMsg({ ok: true, text: `${name} moved to Bed ${dest?.code ?? ""}.` }); router.refresh(); }
+    else setMoveMsg({ ok: false, text: r.err ?? "Couldn't move them. Try again." });
+  });
   const [zoom, setZoom] = useState(1.15);
   const [theme, toggleTheme] = useTheme(); // the app's one Light / Dark setting (owner, 2026-12-17)
   const dark = theme === "dark";
@@ -157,8 +173,28 @@ export default function SiteMap({ cells, info, sheet, date }: { cells: MapCell[]
               {cur.animals > 0 && <span className="tag">{cur.animals} animal{cur.animals > 1 ? "s" : ""}</span>}
             </div>
           )}
+          {moveMsg && <div className={moveMsg.ok ? "flag" : "err"} role="status">{moveMsg.text}</div>}
           {cur?.people.map((p) => (
-            <div key={p.name + p.uid}>{p.name} <span className="muted">· {p.uid || "No UID"}</span>{p.streak >= 2 && <span className={`tag ${p.streak >= 3 ? "urgent" : "warn"}`} style={{ marginLeft: 6 }}>{p.streak} missed</span>}</div>
+            <div key={p.id} className="stack" style={{ gap: 6 }}>
+              <div className="row" style={{ gap: 8 }}>
+                <span className="grow">{p.name} <span className="muted">· {p.uid || "No UID"}</span>{p.streak >= 2 && <span className={`tag ${p.streak >= 3 ? "urgent" : "warn"}`} style={{ marginLeft: 6 }}>{p.streak} missed</span>}</span>
+                {moving !== p.id && <button type="button" className="btn small" onClick={() => { setMoving(p.id); setTo(""); setMoveMsg(null); }}>Move</button>}
+              </div>
+              {moving === p.id && (
+                <div className="row movepick" style={{ gap: 6 }}>
+                  <select className="input grow" value={to} onChange={(e) => setTo(e.target.value)} aria-label={`Move ${p.name} to bed`}>
+                    <option value="">Pick a bed</option>
+                    {[...new Set(targets.map((t) => t.site))].map((site) => (
+                      <optgroup key={site} label={site}>
+                        {targets.filter((t) => t.site === site && t.id !== cur.id).map((t) => <option key={t.id} value={t.id}>{t.code}{t.n ? ` (${t.n} in it)` : " (vacant)"}</option>)}
+                      </optgroup>
+                    ))}
+                  </select>
+                  <button type="button" className="btn small primary" disabled={!to || pending} onClick={() => doMove(p.id, p.name)}>{pending ? "Moving…" : "Move here"}</button>
+                  <button type="button" className="btn small" disabled={pending} onClick={() => setMoving(null)}>Cancel</button>
+                </div>
+              )}
+            </div>
           ))}
           {cur && <Link className="btn small" href={`/ops/tents/${cur.id}`}>Open bed</Link>}
         </div>

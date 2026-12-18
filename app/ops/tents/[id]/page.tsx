@@ -196,14 +196,14 @@ export default async function TentPage({ params, searchParams }: { params: Promi
                   <input className="input" name="uid" defaultValue={p.uid} maxLength={40} placeholder="Clarity UID" aria-label="Clarity UID" />
                   <button className="btn small">Save</button>
                 </form></details>
-              <details><summary>Move to another bed</summary>
-                <form action={move.bind(null, tent.id, p.id)} className="row" style={{ marginTop: 8 }}>
+              <div className="stack" style={{ gap: 4 }}><span className="muted" style={{ fontSize: ".85rem" }}>Move to another bed</span>
+                <form action={move.bind(null, tent.id, p.id)} className="row">
                   <select className="input grow" name="to" required aria-label="Move to bed">
                     <option value="">Pick a bed</option>
                     {targets.map((t) => { const n = inTent.get(t.id)?.length ?? 0; return <option key={t.id} value={t.id}>{t.code}{n ? ` (${n} in it)` : " (vacant)"}</option>; })}
                   </select>
-                  <button className="btn small">Move</button>
-                </form></details>
+                  <button className="btn small primary">Move</button>
+                </form></div>
               {admin && <details><summary>Exit from the program</summary>
                 <form action={exitPerson.bind(null, tent.id, p.id)} className="stack" style={{ marginTop: 8 }}>
                   <label>Reason for exit<ChoiceField name="reason" max={200} options={choices.exit_reason ?? []} label="Reason for exit" /></label>
