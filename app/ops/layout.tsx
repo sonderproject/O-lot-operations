@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import AppNav from "@/components/ops/AppNav";
+import AppNav, { AreaBar } from "@/components/ops/AppNav";
 import IdleLock from "@/components/ops/IdleLock";
 import NavProgress from "@/components/ops/NavProgress";
 import ThemeToggle from "@/components/ops/ThemeToggle";
@@ -32,6 +32,7 @@ export default async function OpsLayout({ children }: { children: React.ReactNod
         <AppNav who={{ admin: me.role === "admin", lead: me.role === "lead", position: me.position }} pending={pending.length} signOut={signOut} />
         <form action={signOut} className="desk-only"><button className="btn small">Sign out</button></form>
       </div></header>
+      <AreaBar />
       <main className="shell">{children}</main>
       <IdleLock minutes={IDLE_MINUTES} />
     </>

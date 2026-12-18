@@ -35,24 +35,29 @@ export async function saveCheckNote(participantId: string, day: string, round: s
 }
 
 /**
- * "Rest of row here" (owner, 2026-12-18: make the morning round as fast as possible): marks every
- * listed person who has no check yet this round as Here, in one save. Never overwrites a check.
+ * Bulk check and Undo (owner, 2026-12-18): sets many people at once. A status saves (or changes) the
+ * check; null takes back a check this person made in the last 15 minutes (Undo).
  */
-export async function saveRestHere(participantIds: string[], day: string, round: string): Promise<{ ok: boolean; saved: string[] }> {
+export async function setChecks(entries: { pid: string; status: string | null }[], day: string, round: string): Promise<{ ok: boolean }> {
   const me = await requireUser();
-  const ids = [...new Set((participantIds ?? []).filter((x) => typeof x === "string" && /^[0-9a-f-]{36}$/i.test(x)))].slice(0, 300);
-  if (!okDay(day) || !isRound(round) || !ids.length) return { ok: false, saved: [] };
+  const list = (entries ?? []).filter((e) => e && typeof e.pid === "string" && /^[0-9a-f-]{36}$/i.test(e.pid) && (e.status === null || STATUSES.includes(e.status as CheckStatus))).slice(0, 300);
+  if (!okDay(day) || !isRound(round) || !list.length) return { ok: false };
   const sb = await supabase();
-  const [{ data: people }, { data: already }] = await Promise.all([
-    sb.from("participants").select("id,tent_id").in("id", ids).eq("active", true),
-    sb.from("wellness_checks").select("participant_id").in("participant_id", ids).eq("day", day).eq("round", round),
-  ]);
-  const have = new Set((already ?? []).map((c) => c.participant_id));
-  const at = new Date().toISOString();
-  const rows = (people ?? []).filter((p) => p.tent_id && !have.has(p.id))
-    .map((p) => ({ participant_id: p.id, tent_id: p.tent_id, day, round, status: "present", checked_by: me.id, checked_at: at }));
-  if (!rows.length) return { ok: true, saved: [] };
-  const { error } = await sb.from("wellness_checks").insert(rows);
+  const setIds = list.filter((e) => e.status).map((e) => e.pid);
+  const clearIds = list.filter((e) => !e.status).map((e) => e.pid);
+  let ok = true;
+  if (setIds.length) {
+    const { data: people } = await sb.from("participants").select("id,tent_id").in("id", setIds).eq("active", true);
+    const tent = new Map((people ?? []).filter((p) => p.tent_id).map((p) => [p.id, p.tent_id]));
+    const at = new Date().toISOString();
+    const rows = list.filter((e) => e.status && tent.has(e.pid)).map((e) => ({ participant_id: e.pid, tent_id: tent.get(e.pid), day, round, status: e.status, checked_by: me.id, checked_at: at }));
+    const { error } = await sb.from("wellness_checks").upsert(rows, { onConflict: "participant_id,day,round" });
+    ok = !error && rows.length === setIds.length;
+  }
+  if (clearIds.length) {
+    const { error } = await sb.from("wellness_checks").delete().in("participant_id", clearIds).eq("day", day).eq("round", round).eq("checked_by", me.id);
+    ok = ok && !error;
+  }
   revalidatePath("/ops", "layout");
-  return { ok: !error, saved: error ? [] : rows.map((r) => r.participant_id) };
+  return { ok };
 }

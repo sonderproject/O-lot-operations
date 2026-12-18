@@ -3,13 +3,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Home, CalendarDays, CalendarRange, LayoutGrid, MessageSquareText, Users, ScrollText, Package, Tent, HeartPulse, Printer, ListChecks, FolderOpen, Map as MapIcon, Menu, X, Search, Plus, LogOut, ShieldCheck } from "lucide-react";
-import { NAV, activeKey, groupsFor, quickAdd, tabsFor, type NavKey, type NavWho } from "@/lib/ops/nav";
+import { Home, CalendarDays, CalendarRange, LayoutGrid, MessageSquareText, Users, ScrollText, Package, Tent, HeartPulse, Printer, ListChecks, FolderOpen, Map as MapIcon, Menu, X, Search, Plus, LogOut, ShieldCheck, LifeBuoy } from "lucide-react";
+import { AREA_LABEL, NAV, activeKey, groupsFor, quickAdd, tabsFor, type NavKey, type NavWho } from "@/lib/ops/nav";
 import { searchIndex, type SearchHit } from "@/lib/ops/nav-actions";
 
 const ICON: Record<NavKey, typeof Home> = {
   today: Home, tasks: ListChecks, posts: LayoutGrid, handoff: MessageSquareText, wellness: HeartPulse, tents: Tent, map: MapIcon,
-  supplies: Package, records: FolderOpen, forms: Printer, schedule: CalendarDays, coverage: CalendarRange, team: Users, activity: ScrollText, admin: ShieldCheck,
+  supplies: Package, records: FolderOpen, forms: Printer, schedule: CalendarDays, coverage: CalendarRange, team: Users, activity: ScrollText, admin: ShieldCheck, resources: LifeBuoy,
 };
 
 /**
@@ -98,7 +98,7 @@ export default function AppNav({ who, pending, signOut }: { who: NavWho; pending
                   <div className="chips">{quickAdd(who).map((a) => <Link key={a.href} href={a.href} className="chip">{a.label}</Link>)}</div>
                 </div>
                 {groupsFor(who).map((g) => (
-                  <div key={g.title} className="sheet-group"><h3>{g.title}</h3>
+                  <div key={g.title} className={`sheet-group area-${NAV[g.items[0]].area}`}><h3>{g.title}</h3>
                     <div className="tiles">{g.items.map((k) => { const I = ICON[k]; return (
                       <Link key={k} href={NAV[k].href} className={`tile${on === k ? " on" : ""}`}><I size={22} /><span>{NAV[k].label}</span>{badge(k)}</Link>
                     ); })}</div>
@@ -112,5 +112,27 @@ export default function AppNav({ who, pending, signOut }: { who: NavWho; pending
       )}
       </>, document.body)}
     </>
+  );
+}
+
+/**
+ * Area bar under the top bar (owner, 2026-12-18: "dividers for each tab so staff know the difference"):
+ * the section's colour, icon, "Area › Page" and one plain line on what the page is for.
+ */
+export function AreaBar() {
+  const path = usePathname();
+  const k = activeKey(path);
+  useEffect(() => { document.documentElement.dataset.area = k ? NAV[k].area : "daily"; }, [k]);
+  if (!k) return null;
+  const item = NAV[k];
+  const I = ICON[k];
+  return (
+    <div className={`areabar area-${item.area} no-print`}>
+      <div className="areabar-in">
+        <span className="areabar-ico" aria-hidden="true"><I size={15} strokeWidth={2} /></span>
+        <span className="areabar-path"><span>{AREA_LABEL[item.area]}</span><span aria-hidden="true">/</span><b>{item.label}</b></span>
+        <span className="areabar-hint">{item.hint}</span>
+      </div>
+    </div>
   );
 }

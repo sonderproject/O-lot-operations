@@ -1,7 +1,7 @@
 "use client";
-import { useMemo, useState, useTransition } from "react";
-import { Check, ChevronsDown, Eye, EyeOff, Lock, UserX, CheckCheck } from "lucide-react";
-import { saveCheck, saveCheckNote, saveRestHere } from "@/lib/ops/wellness-actions";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Check, ChevronsDown, Eye, EyeOff, Lock, UserX, CheckCheck, ListChecks, Undo2, X } from "lucide-react";
+import { saveCheck, saveCheckNote, setChecks } from "@/lib/ops/wellness-actions";
 
 type Status = "present" | "not_present" | "locked";
 export type WRow = { pid: string; tent: string; group: string; name: string; uid: string; streak: number; status: Status | null; note: string };
@@ -9,14 +9,20 @@ const LABEL: Record<Status, string> = { present: "Here", not_present: "Not here"
 
 /**
  * The wellness round (owner, 2026-12-18: "a lot of clients to check every morning, make it as easy as
- * possible"). One tap per person saves in the background; "Rest of row here" marks everyone left in a
- * row as Here in one tap; "Hide checked" shrinks the list as you go; "Next" jumps to who's left.
+ * possible"). One tap per person saves in the background; "All here" marks everyone left in a row as
+ * Here in one tap; "Select several" picks whole rows or people and sets them all at once; every bulk
+ * change can be undone for a few seconds; "Hide checked" shrinks the list; "Next" jumps to who's left.
  */
 export default function WellnessBoard({ rows: initial, day, round }: { rows: WRow[]; day: string; round: string }) {
   const [st, setSt] = useState<Record<string, Status | null>>(() => Object.fromEntries(initial.map((r) => [r.pid, r.status])));
   const [hide, setHide] = useState(false);
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const [err, setErr] = useState<string | null>(null);
+  const [selecting, setSelecting] = useState(false);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [undo, setUndo] = useState<{ label: string; prior: { pid: string; status: Status | null }[] } | null>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (undoTimer.current) clearTimeout(undoTimer.current); }, []);
   const [, start] = useTransition();
   const groups = useMemo(() => [...new Set(initial.map((r) => r.group))], [initial]);
   const total = initial.length;
@@ -37,16 +43,40 @@ export default function WellnessBoard({ rows: initial, day, round }: { rows: WRo
     });
   };
 
-  const restHere = (g: string) => {
-    const todo = initial.filter((r) => r.group === g && !st[r.pid]);
-    if (!todo.length || !window.confirm(`Mark the ${todo.length} ${todo.length === 1 ? "person" : "people"} left in Row ${g} as Here?`)) return;
-    const ids = todo.map((r) => r.pid);
-    setSt((m) => ({ ...m, ...Object.fromEntries(ids.map((id) => [id, "present" as Status])) })); setErr(null);
+  // Many at once: save, then offer Undo for 12 seconds (no "are you sure?" pop-ups).
+  const applyMany = (ids: string[], s: Status, label: string) => {
+    if (!ids.length) return;
+    const prior = ids.map((pid) => ({ pid, status: st[pid] ?? null }));
+    setSt((m) => ({ ...m, ...Object.fromEntries(ids.map((id) => [id, s])) })); setErr(null);
     start(async () => {
-      const res = await saveRestHere(ids, day, round).catch(() => ({ ok: false, saved: [] as string[] }));
-      if (!res.ok) { setSt((m) => ({ ...m, ...Object.fromEntries(ids.map((id) => [id, null])) })); setErr(`Row ${g} didn't save. Check your signal and tap again.`); }
+      const res = await setChecks(ids.map((pid) => ({ pid, status: s })), day, round).catch(() => ({ ok: false }));
+      if (!res.ok) { setSt((m) => ({ ...m, ...Object.fromEntries(prior.map((p) => [p.pid, p.status])) })); setErr("That didn't save. Check your signal and try again."); return; }
+      if (undoTimer.current) clearTimeout(undoTimer.current);
+      setUndo({ label, prior });
+      undoTimer.current = setTimeout(() => setUndo(null), 12000);
     });
   };
+  const undoLast = () => {
+    if (!undo) return;
+    const { prior } = undo;
+    setUndo(null);
+    setSt((m) => ({ ...m, ...Object.fromEntries(prior.map((p) => [p.pid, p.status])) }));
+    start(async () => {
+      const res = await setChecks(prior, day, round).catch(() => ({ ok: false }));
+      if (!res.ok) setErr("Undo didn't go through. Change those people one by one, or ask a lead.");
+    });
+  };
+  const restHere = (g: string) => {
+    const ids = initial.filter((r) => r.group === g && !st[r.pid]).map((r) => r.pid);
+    applyMany(ids, "present", `${ids.length} in Row ${g} marked Here`);
+  };
+  const toggleSel = (pid: string) => setSel((x) => { const n = new Set(x); if (n.has(pid)) n.delete(pid); else n.add(pid); return n; });
+  const selectRow = (g: string) => setSel((x) => {
+    const ids = initial.filter((r) => r.group === g).map((r) => r.pid);
+    const all = ids.every((id) => x.has(id));
+    const n = new Set(x); ids.forEach((id) => (all ? n.delete(id) : n.add(id))); return n;
+  });
+  const applySel = (s: Status) => { const ids = [...sel]; applyMany(ids, s, `${ids.length} marked ${LABEL[s]}`); setSel(new Set()); };
 
   const next = () => {
     const el = [...document.querySelectorAll<HTMLElement>(".wrow:not(.done)")].find((x) => !x.hidden && x.offsetParent !== null);
@@ -67,6 +97,7 @@ export default function WellnessBoard({ rows: initial, day, round }: { rows: WRo
             <span className="wpill not_present"><UserX size={13} aria-hidden="true" />{n.not_present}</span>
             <span className="wpill locked"><Lock size={13} aria-hidden="true" />{n.locked}</span>
           </span>
+          <button type="button" className={`btn small${selecting ? " on" : ""}`} onClick={() => { setSelecting((v) => !v); setSel(new Set()); }} aria-pressed={selecting}><ListChecks size={15} aria-hidden="true" /> {selecting ? "Done selecting" : "Select several"}</button>
           <button type="button" className="btn small" onClick={() => setHide((h) => !h)} aria-pressed={hide}>{hide ? <Eye size={15} aria-hidden="true" /> : <EyeOff size={15} aria-hidden="true" />} {hide ? "Show all" : "Hide checked"}</button>
           {left > 0 && <button type="button" className="btn small primary" onClick={next}><ChevronsDown size={15} aria-hidden="true" /> Next</button>}
         </div>
@@ -75,6 +106,7 @@ export default function WellnessBoard({ rows: initial, day, round }: { rows: WRo
           <i className="not_present" style={{ width: `${total ? (n.not_present / total) * 100 : 0}%` }} />
           <i className="locked" style={{ width: `${total ? (n.locked / total) * 100 : 0}%` }} />
         </div>
+        {selecting && <p className="wtip">Tap people or &quot;Select row&quot;, then choose Here, Not here or Locked at the bottom.</p>}
         {err && <div className="err" style={{ marginTop: 6 }}>{err}</div>}
       </div>
 
@@ -92,12 +124,30 @@ export default function WellnessBoard({ rows: initial, day, round }: { rows: WRo
             <div className="row whead">
               <h2 className="section-title grow">Row {g}</h2>
               <span className={`tag ${rest ? "soon" : "ok"}`}>{rest ? `${rest} left` : "Done"}</span>
-              {rest > 1 && <button type="button" className="btn small" onClick={() => restHere(g)}><CheckCheck size={15} aria-hidden="true" /> Rest here</button>}
+              {selecting
+                ? <button type="button" className="btn small" onClick={() => selectRow(g)}>{list.every((r) => sel.has(r.pid)) ? "Unselect row" : "Select row"}</button>
+                : rest > 0 && <button type="button" className="btn small primary-soft" onClick={() => restHere(g)}><CheckCheck size={15} aria-hidden="true" /> {rest === list.length ? "All here" : `Rest here (${rest})`}</button>}
             </div>
-            {list.map((r) => <Row key={r.pid} r={r} s={st[r.pid]} busy={!!busy[r.pid]} pick={pick} day={day} round={round} />)}
+            {list.map((r) => <Row key={r.pid} r={r} s={st[r.pid]} busy={!!busy[r.pid]} pick={pick} day={day} round={round} selecting={selecting} selected={sel.has(r.pid)} toggle={toggleSel} />)}
           </section>
         );
       })}
+
+      {selecting && sel.size > 0 && (
+        <div className="wact" role="region" aria-label="Set selected people">
+          <b className="wact-n">{sel.size} selected</b>
+          {(["present", "not_present", "locked"] as Status[]).map((k) => (
+            <button key={k} type="button" className={`wbtn on ${k}`} onClick={() => applySel(k)}>{LABEL[k]}</button>
+          ))}
+          <button type="button" className="btn small" onClick={() => setSel(new Set())} aria-label="Clear selection"><X size={15} aria-hidden="true" /></button>
+        </div>
+      )}
+      {undo && (
+        <div className="wundo" role="status">
+          <span className="grow">{undo.label}.</span>
+          <button type="button" className="btn small" onClick={undoLast}><Undo2 size={15} aria-hidden="true" /> Undo</button>
+        </div>
+      )}
 
       {(missedList.length > 0 || lockedList.length > 0) && (
         <section className="card list">
@@ -110,13 +160,21 @@ export default function WellnessBoard({ rows: initial, day, round }: { rows: WRo
   );
 }
 
-function Row({ r, s, busy, pick, day, round }: { r: WRow; s: Status | null; busy: boolean; pick: (r: WRow, s: Status) => void; day: string; round: string }) {
+function Row({ r, s, busy, pick, day, round, selecting, selected, toggle }: { r: WRow; s: Status | null; busy: boolean; pick: (r: WRow, s: Status) => void; day: string; round: string; selecting: boolean; selected: boolean; toggle: (pid: string) => void }) {
   const [note, setNote] = useState(r.note);
   const [saved, setSaved] = useState<"" | "ok" | "err">("");
   const [, start] = useTransition();
   const missed = r.streak + (s === "not_present" && r.status !== "not_present" ? 1 : 0) - (s === "present" && r.status === "not_present" ? 1 : 0);
   return (
-    <div className={`li wrow${s ? ` done is-${s}` : ""}`} data-q={`${r.tent} ${r.name} ${r.uid}`}>
+    <div className={`li wrow${s ? ` done is-${s}` : ""}${selected ? " sel" : ""}`} data-q={`${r.tent} ${r.name} ${r.uid}`}>
+      {selecting ? (
+        <button type="button" className="wpick" aria-pressed={selected} onClick={() => toggle(r.pid)}>
+          <span className={`wbox${selected ? " on" : ""}`} aria-hidden="true">{selected && <Check size={16} strokeWidth={3} />}</span>
+          <span className="tentcode">{r.tent}</span>
+          <span className="grow wname"><b>{r.name}</b>{r.uid && <span className="muted"> · {r.uid}</span>}</span>
+          {s && <span className={`tag ${s === "present" ? "ok" : s === "locked" ? "warn" : "urgent"}`}>{LABEL[s]}</span>}
+        </button>
+      ) : <>
       <div className="row" style={{ gap: 10 }}>
         <span className="tentcode">{r.tent}</span>
         <span className="grow wname"><b>{r.name}</b>{r.uid && <span className="muted"> · {r.uid}</span>}
@@ -141,6 +199,7 @@ function Row({ r, s, busy, pick, day, round }: { r: WRow; s: Status | null; busy
           <p className="muted" style={{ margin: "4px 0 0", fontSize: ".8rem" }}>Tent condition only. No health details.</p>
         </details>
       )}
+      </>}
     </div>
   );
 }

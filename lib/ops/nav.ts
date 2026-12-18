@@ -2,26 +2,28 @@
 // everything else sits in the Menu, grouped. One list drives the phone tab bar, the Menu
 // sheet and the computer top bar, so they never disagree.
 
-export type NavKey = "today" | "tasks" | "posts" | "handoff" | "wellness" | "tents" | "map" | "supplies" | "records" | "forms" | "schedule" | "coverage" | "team" | "activity" | "admin";
-export type NavItem = { key: NavKey; href: string; label: string };
+export type NavKey = "today" | "tasks" | "posts" | "handoff" | "wellness" | "tents" | "map" | "supplies" | "records" | "forms" | "schedule" | "coverage" | "team" | "activity" | "admin" | "resources";
+export type NavArea = "daily" | "shelter" | "clients" | "staff" | "admin";
+export type NavItem = { key: NavKey; href: string; label: string; area: NavArea; hint: string };
 export type NavWho = { admin: boolean; lead: boolean; position: "shelter_staff" | "case_manager" | null };
 
 export const NAV: Record<NavKey, NavItem> = {
-  today: { key: "today", href: "/ops", label: "Today" },
-  tasks: { key: "tasks", href: "/ops/tasks", label: "Tasks" },
-  posts: { key: "posts", href: "/ops/posts", label: "Posts" },
-  handoff: { key: "handoff", href: "/ops/handoff", label: "Handoff" },
-  wellness: { key: "wellness", href: "/ops/wellness", label: "Wellness" },
-  tents: { key: "tents", href: "/ops/tents", label: "Roster" },
-  map: { key: "map", href: "/ops/tents/map", label: "Map" },
-  supplies: { key: "supplies", href: "/ops/supplies", label: "Supplies" },
-  records: { key: "records", href: "/ops/records", label: "Records" },
-  forms: { key: "forms", href: "/ops/forms", label: "Forms" },
-  schedule: { key: "schedule", href: "/ops/schedule", label: "Schedule" },
-  coverage: { key: "coverage", href: "/ops/coverage", label: "Coverage" },
-  team: { key: "team", href: "/ops/team", label: "Team" },
-  activity: { key: "activity", href: "/ops/activity", label: "Activity" },
-  admin: { key: "admin", href: "/ops/admin", label: "Admin panel" },
+  today: { key: "today", href: "/ops", label: "Today", area: "daily", hint: "What needs you this shift" },
+  tasks: { key: "tasks", href: "/ops/tasks", label: "Tasks", area: "daily", hint: "Today's tasks. Tick the box when one is done" },
+  posts: { key: "posts", href: "/ops/posts", label: "Posts", area: "daily", hint: "Who is on which post this shift" },
+  handoff: { key: "handoff", href: "/ops/handoff", label: "Handoff", area: "daily", hint: "Write the shift handoff for Teams" },
+  wellness: { key: "wellness", href: "/ops/wellness", label: "Wellness", area: "shelter", hint: "Check on every client: Here, Not here or Locked" },
+  tents: { key: "tents", href: "/ops/tents", label: "Roster", area: "shelter", hint: "Every tent and who lives there" },
+  map: { key: "map", href: "/ops/tents/map", label: "Map", area: "shelter", hint: "Site map. Tap a tent to see who is in it" },
+  supplies: { key: "supplies", href: "/ops/supplies", label: "Supplies", area: "shelter", hint: "Count what is on hand" },
+  records: { key: "records", href: "/ops/records", label: "Records", area: "clients", hint: "Services, appointments, housing and other trackers" },
+  forms: { key: "forms", href: "/ops/forms", label: "Forms", area: "clients", hint: "Print forms, notices and the wellness roster" },
+  schedule: { key: "schedule", href: "/ops/schedule", label: "Schedule", area: "staff", hint: "Who works which shift" },
+  coverage: { key: "coverage", href: "/ops/coverage", label: "Coverage", area: "staff", hint: "Call-outs, covers and time off" },
+  team: { key: "team", href: "/ops/team", label: "Team", area: "admin", hint: "Staff list, shifts and dropdown choices" },
+  activity: { key: "activity", href: "/ops/activity", label: "Activity", area: "admin", hint: "Who changed what, and every export" },
+  admin: { key: "admin", href: "/ops/admin", label: "Admin panel", area: "admin", hint: "Documents, notices, tasks and accounts" },
+  resources: { key: "resources", href: "/ops/resources", label: "Resources", area: "clients", hint: "Where to refer a client for a need" },
 };
 
 /** The four tabs one tap away on a phone. Leads use the operations tabs (assumption). */
@@ -36,7 +38,7 @@ export function groupsFor(w: NavWho): { title: string; items: NavKey[] }[] {
   const g: { title: string; items: NavKey[] }[] = [
     { title: "Daily", items: ["today", "tasks", "posts", ...(w.lead || w.admin ? ["handoff" as const] : [])] },
     { title: "Shelter", items: ["wellness", "tents", "map", "supplies"] },
-    { title: "Clients", items: ["records", "forms"] },
+    { title: "Clients", items: ["records", "resources", "forms"] },
     { title: "Staff", items: ["schedule", "coverage"] },
   ];
   if (w.admin) g.push({ title: "Admin", items: ["admin", "team", "activity"] });
@@ -47,6 +49,7 @@ export function groupsFor(w: NavWho): { title: string; items: NavKey[] }[] {
 export function quickAdd(w: NavWho): { href: string; label: string }[] {
   return [
     { href: "/ops/wellness", label: "Wellness check" },
+    { href: "/ops/resources", label: "Find a resource" },
     { href: "/ops/tents/intake", label: "New intake" },
     { href: "/ops/records?k=service&new=1", label: "Log a service" },
     { href: "/ops/records?k=appointment&new=1", label: "CM appointment" },
@@ -62,3 +65,5 @@ export function activeKey(path: string): NavKey | null {
   const hit = Object.values(NAV).filter((i) => i.href !== "/ops" && path.startsWith(i.href)).sort((a, b) => b.href.length - a.href.length)[0];
   return hit?.key ?? null;
 }
+
+export const AREA_LABEL: Record<NavArea, string> = { daily: "Daily", shelter: "Shelter", clients: "Clients", staff: "Staff", admin: "Admin" };
