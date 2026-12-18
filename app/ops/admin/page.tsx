@@ -108,7 +108,7 @@ export default async function AdminPanel({ searchParams }: { searchParams: Promi
       {msg && <div className={sp.err ? "err" : "flag"}>{msg}</div>}
       <nav className="row admin-jump" aria-label="Sections">
         <a className="chip" href="#documents">Documents &amp; notices</a><a className="chip" href="#tasks">Auto-complete tasks</a><a className="chip" href="#accounts">Accounts</a>
-        <Link className="chip" href="/ops/team">Staff &amp; schedules</Link><Link className="chip" href="/ops/team#choices">Dropdown choices</Link><Link className="chip" href="/ops/activity">Activity log</Link>
+        <Link className="chip" href="/ops/team">Staff &amp; schedules</Link><Link className="chip" href="/ops/team#choices">Dropdown choices</Link><Link className="chip" href="/ops/admin/excel">Excel link</Link><Link className="chip" href="/ops/activity">Activity log</Link>
       </nav>
 
       <section id="documents" className="stack" style={{ scrollMarginTop: 70 }}>
