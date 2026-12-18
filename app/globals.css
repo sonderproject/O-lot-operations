@@ -651,3 +651,5 @@ body::before{background:var(--bg)!important}
 [data-theme=dark] .offbar{background:#2b2210;color:#f3e2bb;border-color:#7a5a1c}
 .tick.queued{outline:2px dashed #b7791f;outline-offset:2px}
 .wqueued{margin:6px 0 0;font-size:13px;color:#7a4f07;font-weight:600}[data-theme=dark] .wqueued{color:#f3d08a}
+
+.rchoice{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rchoice .wbtn{min-height:52px;display:inline-flex;align-items:center;justify-content:center;gap:6px}

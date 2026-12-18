@@ -9,7 +9,7 @@ export type ImpactCounts = {
   appointments: number; appointments_done: number; housing: number; treatment: number; income: number;
   grievances_resolved: number; exits_to_housing: number; people_helped: number; intakes: number;
   cleanouts_done: number; tents_replaced: number; beds_reopened: number;
-  wellness_checks: number; wellness_rounds: number; tasks_done: number; avg_people: number | null; snapshot_days: number;
+  wellness_checks: number; wellness_rounds: number; tasks_done: number; site_rounds?: number; laundry_bags?: number; avg_people: number | null; snapshot_days: number;
 };
 
 export const PERIODS = [
@@ -82,6 +82,8 @@ export function groups(c: ImpactCounts): Group[] {
       { label: "Wellness checks done", n: c.wellness_checks },
       { label: "Wellness rounds", n: c.wellness_rounds },
       { label: "Tasks checked off", n: c.tasks_done },
+      { label: "Site rounds logged", n: c.site_rounds ?? 0 },
+      { label: "Laundry bags washed and handed out", n: c.laundry_bags ?? 0 },
     ]) },
   ];
   return g.filter((x) => x.lines.length);

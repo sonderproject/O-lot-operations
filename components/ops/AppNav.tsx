@@ -3,13 +3,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Home, CalendarDays, CalendarRange, LayoutGrid, MessageSquareText, Users, ScrollText, Package, BedDouble, HeartPulse, Printer, ListChecks, FolderOpen, Map as MapIcon, Menu, X, Search, Plus, LogOut, ShieldCheck, LifeBuoy, BookOpen, Award } from "lucide-react";
+import { Home, CalendarDays, CalendarRange, LayoutGrid, MessageSquareText, Users, ScrollText, Package, BedDouble, HeartPulse, Printer, ListChecks, FolderOpen, Map as MapIcon, Footprints, Shirt, Menu, X, Search, Plus, LogOut, ShieldCheck, LifeBuoy, BookOpen, Award } from "lucide-react";
 import { AREA_LABEL, NAV, activeKey, groupsFor, quickAdd, tabsFor, type NavKey, type NavWho } from "@/lib/ops/nav";
 import { searchIndex, type SearchHit } from "@/lib/ops/nav-actions";
 
 const ICON: Record<NavKey, typeof Home> = {
   today: Home, tasks: ListChecks, posts: LayoutGrid, handoff: MessageSquareText, wellness: HeartPulse, tents: BedDouble, map: MapIcon,
-  supplies: Package, records: FolderOpen, forms: Printer, schedule: CalendarDays, coverage: CalendarRange, team: Users, activity: ScrollText, admin: ShieldCheck, resources: LifeBuoy, guide: BookOpen, impact: Award,
+  supplies: Package, records: FolderOpen, forms: Printer, schedule: CalendarDays, coverage: CalendarRange, team: Users, activity: ScrollText, admin: ShieldCheck, resources: LifeBuoy, guide: BookOpen, impact: Award, rounds: Footprints, laundry: Shirt,
 };
 
 /**
