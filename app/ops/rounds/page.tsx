@@ -6,6 +6,8 @@ import SectionHead from "@/components/ui/SectionHead";
 import FilterList from "@/components/ops/FilterList";
 import RoundForm from "@/components/ops/RoundForm";
 import { removeRound } from "@/lib/ops/rounds-actions";
+import { notFound } from "next/navigation";
+import { ROUNDS_ON } from "@/lib/ops/features";
 
 // Site rounds (owner, 2026-12-18): the 3rd shift's hourly rounds with a photo, and any other round.
 // Everyone logs; the last 24 hours are listed newest first with who, when, and the photo.
@@ -14,6 +16,7 @@ const TZ = "America/Los_Angeles";
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: TZ, weekday: "short", hour: "numeric", minute: "2-digit" });
 
 export default async function RoundsPage() {
+  if (!ROUNDS_ON) notFound(); // switched off (owner, 2026-12-18)
   const me = await requireUser();
   const sb = await supabase();
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();

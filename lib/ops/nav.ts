@@ -1,3 +1,5 @@
+import { ROUNDS_ON } from "@/lib/ops/features";
+
 // Navigation model (owner, 2026-12-17): the four phone tabs depend on the person's role,
 // everything else sits in the Menu, grouped. One list drives the phone tab bar, the Menu
 // sheet and the computer top bar, so they never disagree.
@@ -41,7 +43,7 @@ export function tabsFor(w: NavWho): NavKey[] {
 export function groupsFor(w: NavWho): { title: string; items: NavKey[] }[] {
   const g: { title: string; items: NavKey[] }[] = [
     { title: "Daily", items: ["today", "tasks", "posts", ...(w.lead || w.admin ? ["handoff" as const] : []), "impact"] },
-    { title: "Shelter", items: ["wellness", "tents", "map", "rounds", "laundry", "supplies"] },
+    { title: "Shelter", items: ["wellness", "tents", "map", ...(ROUNDS_ON ? ["rounds" as const] : []), "laundry", "supplies"] },
     { title: "Clients", items: ["records", "resources", "forms"] },
     { title: "Staff", items: ["guide", "schedule", "coverage"] },
   ];
@@ -57,7 +59,7 @@ export function quickAdd(w: NavWho): { href: string; label: string }[] {
     { href: "/ops/tents/intake", label: "New intake" },
     { href: "/ops/records?k=service&new=1", label: "Log a service" },
     { href: "/ops/records?k=appointment&new=1", label: "CM appointment" },
-    { href: "/ops/rounds", label: "Log a round" },
+    ...(ROUNDS_ON ? [{ href: "/ops/rounds", label: "Log a round" }] : []),
     { href: "/ops/laundry", label: "Laundry drop-off" },
     { href: "/ops/supplies", label: "Count supplies" },
     ...(w.lead || w.admin ? [{ href: "/ops/tasks?new=1", label: "Add a task" }, { href: "/ops/handoff", label: "Write handoff" }] : []),

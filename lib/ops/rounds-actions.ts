@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { canHandoff, requireUser } from "@/lib/auth";
 import { supabase } from "@/lib/supabase/server";
+import { ROUNDS_ON } from "@/lib/ops/features";
 
 // Site rounds and laundry log (owner, 2026-12-18). Everyone signed in logs rounds and laundry.
 // Lead/Admin remove any entry; staff remove their own rounds. Every change is in the activity log.
@@ -16,6 +17,7 @@ const done = () => { revalidatePath("/ops", "layout"); };
 /** Step 1 of a round photo: a signed link the phone uploads the photo to (private bucket). */
 export async function startRoundPhoto(size: number, mime: string): Promise<{ ok: boolean; msg?: string; path?: string; url?: string }> {
   await requireUser();
+  if (!ROUNDS_ON) return { ok: false, msg: "Rounds are switched off." };
   const ext = PHOTO[mime];
   if (!ext) return { ok: false, msg: "Use a photo (JPG, PNG or HEIC)." };
   if (!(size > 0 && size <= MAX)) return { ok: false, msg: "Photos can be up to 10 MB." };
@@ -28,6 +30,7 @@ export async function startRoundPhoto(size: number, mime: string): Promise<{ ok:
 /** Step 2: save the round. A photo path is only kept if the photo really arrived. */
 export async function saveRound(site: string, status: string, note: string, photo: string | null): Promise<{ ok: boolean; msg?: string }> {
   const me = await requireUser();
+  if (!ROUNDS_ON) return { ok: false, msg: "Rounds are switched off." };
   if (status !== "clear" && status !== "issue") return { ok: false, msg: "Pick All clear or Something to report." };
   const n = clip(note, 500);
   if (status === "issue" && !n) return { ok: false, msg: "Say what you found." };

@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase/server";
+import { ROUNDS_ON } from "@/lib/ops/features";
 
 export const runtime = "nodejs";
 
 // Opens a round photo: signed-in members only, through a 60-second signed link; every open is logged.
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!ROUNDS_ON) return new NextResponse("Not found", { status: 404 });
   const { id } = await params;
   const sb = await supabase();
   const { data: { user } } = await sb.auth.getUser();
