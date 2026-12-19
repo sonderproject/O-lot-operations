@@ -169,3 +169,8 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - Owner wants it tested on a copy of the workbook first (2026-12-18).
 - Rules (`lib/ops/excel-write.ts`, `lib/ops/excel-sheets.ts`, mirrors the importer's sections and headers): only cells under headers the app knows, one cell at a time, never a formula cell. New entry → its section's next empty row, else a new row of that section's Excel table, else a note "no empty row left" (stays queued). App edit to a row already in Excel → only the cells the app changed (before/after from the activity log); a cell changed in Excel too keeps Excel's value and is listed. Edit whose row can't be found → listed, never a second copy. Removals listed, never deleted. Roster and supplies changes stay queued (not mapped yet).
 - Tested 2026-12-19 against the real workbook's layout with a stand-in for Microsoft (12 cases; re-sending all 1,318 entries writes nothing); unit tests in `scripts/ops.test.mts`. Not yet tested against Microsoft itself: needs the owner's setup.
+
+## Clean-outs and bed turnover (owner, 2026-12-19)
+- Decided: when an exit leaves a bed empty, the tent is flagged "Needs clean-out" automatically (not built yet). A clean-out waiting 2+ days counts as overdue.
+- "Bed turnover" page (list of waiting clean-outs / replacements with days waiting, overdue on Alerts, Done button, turnaround time on Impact): proposed, owner said "not now".
+- Today flags store no time; days waiting would come from the activity log or a new `flagged_at` column.
