@@ -51,7 +51,7 @@ export default async function ExcelLink({ searchParams }: { searchParams: Promis
           <h2 className="section-title">Set up (once)</h2>
           <ol className="stack" style={{ margin: 0, paddingLeft: 18 }}>
             <li>Register the app with Microsoft and copy its Application (client) ID and a client secret.</li>
-            <li>Redirect URI to enter there: <code>{redirectUri()}</code></li>
+            <li>Redirect URI to enter there: <code style={{ wordBreak: "break-all" }}>{redirectUri()}</code></li>
             <li>In Vercel add <code>MS_CLIENT_ID</code>, <code>MS_CLIENT_SECRET</code> and <code>SUPABASE_SERVICE_ROLE_KEY</code>, then redeploy.</li>
           </ol>
         </section>

@@ -201,6 +201,24 @@ export function cellsFor(g: Grid, s: Section, t: Target, r: Rec, i: number, blan
   return out;
 }
 
+/** An edit made in the app to a row already in the sheet: only the cells whose app value changed
+ *  (before -> after). A cell is left alone, and listed as a conflict, if Excel no longer holds the old
+ *  value (someone changed it there too): Excel is the priority. Never a formula cell. */
+export function changedCells(g: Grid, s: Section, t: Target, before: Rec, after: Rec, i: number): { cells: Cell[]; conflicts: string[] } {
+  const cells: Cell[] = [], conflicts: string[] = [];
+  for (const col of t.cols) {
+    const j = colOf(s, col.h);
+    if (j < 0 || isFormula(g, i, j)) continue;
+    const was = col.v(before), now = col.v(after);
+    if (was === now) continue;
+    const cur = g.values[i]?.[j];
+    if (same(cur, now)) continue;
+    if (txt(cur) && !same(cur, was)) { conflicts.push(col.h[0]); continue; }
+    cells.push({ row: i, col: j, value: now });
+  }
+  return { cells, conflicts };
+}
+
 /** First empty row in the section (every known, non-formula column blank), limited to rows lo..hi. -1 if none. */
 export function emptyRow(g: Grid, s: Section, t: Target, lo = s.first, hi = s.last): number {
   const js = t.cols.map((c) => colOf(s, c.h)).filter((j) => j >= 0);

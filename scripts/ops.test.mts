@@ -268,3 +268,25 @@ test("impact: periods and lines with nothing are left out", () => {
   assert.deepEqual(g.map((x) => x.key), ["services", "daily"]);
   assert.equal(g[0].lines.length, 3);
 });
+
+// Excel link (owner, 2026-12-18: Excel is the priority). Made-up rows only.
+import { changedCells, emptyRow, findRow, sections, target, type Grid } from "../lib/ops/excel-sheets.ts";
+const g: Grid = { row0: 0, col0: 0,
+  values: [["PARTICIPANT GRIEVANCES"], ["Tent Number", "Name", "Date Submitted", "Status", "Notes"], ["A1", "Test Person", 46375, "Open", ""], ["", "", "", "", ""]],
+  formulas: [["PARTICIPANT GRIEVANCES"], ["Tent Number", "Name", "Date Submitted", "Status", "Notes"], ["A1", "Test Person", 46375, "Open", "=1+1"], ["", "", "", "", ""]] };
+const rec = { id: "x", kind: "grievance" as const, participant_id: null, client_name: "Test Person", uid: "", tent: "A1", day: "2026-12-19", status: "Open", fields: {}, note: "" };
+
+test("excel: finds the row by name and date, and the next empty row", () => {
+  const t = target(rec); const [s] = sections(g, t.must);
+  assert.equal(s.headerRow, 1);
+  assert.equal(findRow(g, s, t, { name: "test person", uid: "", day: "12/19/2026" }), 2);
+  assert.equal(emptyRow(g, s, t), 3);
+});
+
+test("excel: an app edit writes only the changed cell, never a formula, never over Excel's own change", () => {
+  const t = target(rec); const [s] = sections(g, t.must);
+  assert.deepEqual(changedCells(g, s, t, rec, { ...rec, status: "Resolved" }, 2).cells, [{ row: 2, col: 3, value: "Resolved" }]);
+  assert.equal(changedCells(g, s, t, rec, { ...rec, note: "new" }, 2).cells.length, 0);   // Notes cell holds a formula
+  const both = changedCells(g, s, t, { ...rec, status: "In review" }, { ...rec, status: "Resolved" }, 2);
+  assert.deepEqual([both.cells.length, both.conflicts], [0, ["Status"]]);
+});

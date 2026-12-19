@@ -48,11 +48,15 @@ export const codeTokens = (code: string) => token({ grant_type: "authorization_c
 export const refreshTokens = (refresh: string) => token({ grant_type: "refresh_token", refresh_token: refresh });
 
 /** retry = the call may work later (busy, offline); otherwise it needs a person (sign-in, access, missing sheet). */
-export class MsError extends Error { constructor(msg: string, public retry: boolean) { super(msg); } }
+export class MsError extends Error {
+  retry: boolean;
+  constructor(msg: string, retry: boolean) { super(msg); this.retry = retry; }
+}
 
 export class Graph {
   session = "";
-  constructor(private access: string) {}
+  private access: string;
+  constructor(access: string) { this.access = access; }
   async call<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
     for (let attempt = 0; ; attempt++) {
       const res = await fetch(`${GRAPH}${path}`, {
