@@ -174,3 +174,9 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - Decided: when an exit leaves a bed empty, the tent is flagged "Needs clean-out" automatically (not built yet). A clean-out waiting 2+ days counts as overdue.
 - "Bed turnover" page (list of waiting clean-outs / replacements with days waiting, overdue on Alerts, Done button, turnaround time on Impact): proposed, owner said "not now".
 - Today flags store no time; days waiting would come from the activity log or a new `flagged_at` column.
+
+## Service Item Tracker (owner, 2027-01-01)
+- Replaces the paper sheet of who got sleeping bags, jackets, tarps etc. Name: "Service Item Tracker" (not "handouts"). `/ops/items`, Menu → Clients, quick add "Give an item".
+- One list per item (commas start several at once). A list is the roster in bed order: **Give**, +1, Undo, "Still needs / Got one / Everyone", search. "Did they get one?" looks a person up across all lists; the bed page has "Service items".
+- Each handout also makes a Services entry (Basic Needs / Hygiene / Food, Provided), so it counts on Impact, exports and the Excel queue (`db/migrations/20261226_service_items.sql`: `item_lists`, `item_given`).
+- Everyone starts lists and gives; undo by the same person within 24 h, or Lead/Admin; Lead/Admin close lists; only empty lists can be removed. Every handout is to someone on the roster. Needs signal (no offline queue).

@@ -11,6 +11,8 @@ import { ROUND_SHORT, STATUS_LABEL, byTent, needsEscalation, type Check } from "
 import { KIND, KINDS, shortDate, type Kind } from "@/lib/ops/records";
 import { deleteFile } from "@/lib/ops/files-actions";
 import Uploader from "@/components/ops/Uploader";
+import { shortDay } from "@/lib/ops/items";
+import { giveFromBed } from "@/lib/ops/item-actions";
 
 // Intake, edits and moves: everyone (owner, 2026-12-16). Exit, tent status, escalation review: Lead and Admin
 // (also enforced by row-level security). Each person's tracker records and signed forms show here.
@@ -107,6 +109,7 @@ const MSG: Record<string, string> = {
   "err=notready": "This bed's tent needs a clean-out or replacement first. A Lead or Admin marks it done.", "err=flaglead": "A Lead or Admin marks clean-outs and replacements done.",
   "ok=flagged": "Flagged. It shows on Today, Roster and the map.", "ok=cleared": "Marked done.", "err=occupied": "Move or exit the people in this bed first.",
   "ok=in": "Moved in.", "ok=saved": "Saved.", "ok=moved": "Moved to this bed.", "ok=exited": "Exited. They're off the roster.",
+  "ok=item": "Item marked as given.",
   "ok=reviewed": "Marked as reviewed. The alert clears until they miss again.", "ok=tent": "Saved.", "ok=animals": "Animal count saved.",
 };
 
@@ -135,6 +138,13 @@ export default async function TentPage({ params, searchParams }: { params: Promi
     sb.from("files").select("id,participant_id,name,created_at,uploaded_by").eq("kind", "client").in("participant_id", pids).order("created_at", { ascending: false }),
     sb.from("wellness_checks").select("participant_id,day,round,status,checked_at").in("participant_id", pids).gte("day", addDays(shelterNow().day, -21)),
   ]) : [{ data: [] }, { data: [] }, { data: [] }];
+  const [{ data: lists }, { data: items }] = pids.length ? await Promise.all([
+    sb.from("item_lists").select("id,name,closed_at").order("created_at", { ascending: false }),
+    sb.from("item_given").select("id,list_id,participant_id,qty,given_at").in("participant_id", pids).order("given_at", { ascending: false }),
+  ]) : [{ data: [] }, { data: [] }];
+  const itemsFor = (pid: string) => (items ?? []).filter((i) => i.participant_id === pid);
+  const listName = new Map((lists ?? []).map((l) => [l.id, l.name as string]));
+  const listsFor = (pid: string) => (lists ?? []).filter((l) => !l.closed_at && !itemsFor(pid).some((i) => i.list_id === l.id));
   const recsFor = (pid: string) => (recs ?? []).filter((r) => r.participant_id === pid) as { id: string; kind: Kind; day: string | null; status: string; fields: Record<string, string> }[];
   const filesFor = (pid: string) => (files ?? []).filter((f) => f.participant_id === pid);
   const recent = (pid: string) => ((checks ?? []) as Check[]).filter((c) => c.participant_id === pid)
@@ -160,6 +170,19 @@ export default async function TentPage({ params, searchParams }: { params: Promi
             <div className="chips">{recent(p.id).map((c) => (
               <span key={c.day + c.round} className={`chip ${c.status === "not_present" ? "miss" : ""}`}>{dayLabel(c.day, { month: "short", day: "numeric" })} {ROUND_SHORT[c.round]}: {STATUS_LABEL[c.status]}</span>
             ))}{recent(p.id).length === 0 && <span className="muted">No checks yet.</span>}</div>
+            <details><summary>Service items ({itemsFor(p.id).length})</summary>
+              <div className="chips" style={{ marginTop: 6 }}>
+                {itemsFor(p.id).map((i) => <Link key={i.id} className="chip" href={`/ops/items/${i.list_id}`}>{listName.get(i.list_id) ?? "Item"}{i.qty > 1 ? ` ×${i.qty}` : ""} · {shortDay(i.given_at)}</Link>)}
+                {itemsFor(p.id).length === 0 && <span className="muted">Nothing given yet.</span>}
+              </div>
+              {listsFor(p.id).length > 0 ? <form action={giveFromBed.bind(null, tent.id, p.id)} className="row" style={{ marginTop: 6 }}>
+                <select className="input grow" name="list" required aria-label="Item to give">
+                  <option value="">Pick an item</option>
+                  {listsFor(p.id).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                </select>
+                <button className="btn small primary">Give</button>
+              </form> : <p style={{ margin: "6px 0 0" }}><Link href="/ops/items">Start a list in Service Item Tracker</Link></p>}
+            </details>
             <details><summary>Records ({recsFor(p.id).length})</summary>
               <div className="list" style={{ marginTop: 6 }}>
                 {recsFor(p.id).map((r) => (
