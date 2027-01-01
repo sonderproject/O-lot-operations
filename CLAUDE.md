@@ -184,3 +184,6 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 ## Handover (owner, 2027-01-01)
 - The owner is leaving the company. Finish the app so leads and staff run it without the owner's help.
 - The team still tracks in Excel: everything on the sheets needs to update automatically (not done: Microsoft setup is outstanding, roster and supplies aren't mapped, and edits typed in Excel don't come back to the app).
+- Decided (2027-01-01): owner's last day is Thursday 2027-01-14. Admins after that: director Jackie (not tech savvy, keep everything simple) and the owner's replacement (not hired or named yet).
+- Excel: owner makes a copy of the latest roster; that copy is the one used from then on, kept under Jackie's Microsoft account, and the app connects to it.
+- Open: the employer hasn't confirmed it takes over the app; it runs in the owner's own hosting, database and code accounts.
