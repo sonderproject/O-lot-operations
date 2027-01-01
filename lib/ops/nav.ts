@@ -4,7 +4,7 @@ import { ROUNDS_ON } from "@/lib/ops/features";
 // everything else sits in the Menu, grouped. One list drives the phone tab bar, the Menu
 // sheet and the computer top bar, so they never disagree.
 
-export type NavKey = "today" | "tasks" | "posts" | "handoff" | "wellness" | "tents" | "map" | "supplies" | "records" | "forms" | "schedule" | "coverage" | "team" | "activity" | "admin" | "resources" | "guide" | "impact" | "rounds" | "laundry" | "alerts" | "items";
+export type NavKey = "today" | "tasks" | "posts" | "handoff" | "wellness" | "tents" | "map" | "supplies" | "records" | "forms" | "schedule" | "coverage" | "team" | "activity" | "admin" | "resources" | "guide" | "impact" | "rounds" | "laundry" | "towels" | "alerts" | "items";
 export type NavArea = "daily" | "shelter" | "clients" | "staff" | "admin";
 export type NavItem = { key: NavKey; href: string; label: string; area: NavArea; hint: string };
 export type NavWho = { admin: boolean; lead: boolean; position: "shelter_staff" | "case_manager" | null };
@@ -19,6 +19,7 @@ export const NAV: Record<NavKey, NavItem> = {
   map: { key: "map", href: "/ops/tents/map", label: "Map", area: "shelter", hint: "Site map. Tap a bed to see who is in it" },
   rounds: { key: "rounds", href: "/ops/rounds", label: "Rounds", area: "shelter", hint: "Log each site round with a photo" },
   laundry: { key: "laundry", href: "/ops/laundry", label: "Laundry", area: "shelter", hint: "Bags dropped off, washed and handed out" },
+  towels: { key: "towels", href: "/ops/towels", label: "Towel checkout", area: "shelter", hint: "Towels and washcloths out at the shower post" },
   supplies: { key: "supplies", href: "/ops/supplies", label: "Supplies", area: "shelter", hint: "Tap Good, Low or Out for each item" },
   records: { key: "records", href: "/ops/records", label: "Records", area: "clients", hint: "Services, appointments, housing and other trackers" },
   forms: { key: "forms", href: "/ops/forms", label: "Forms", area: "clients", hint: "Print forms, notices and the wellness roster" },
@@ -45,7 +46,7 @@ export function tabsFor(w: NavWho): NavKey[] {
 export function groupsFor(w: NavWho): { title: string; items: NavKey[] }[] {
   const g: { title: string; items: NavKey[] }[] = [
     { title: "Daily", items: ["today", "tasks", "posts", ...(w.lead || w.admin ? ["handoff" as const, "alerts" as const] : []), "impact"] },
-    { title: "Shelter", items: ["wellness", "tents", "map", ...(ROUNDS_ON ? ["rounds" as const] : []), "laundry", "supplies"] },
+    { title: "Shelter", items: ["wellness", "tents", "map", ...(ROUNDS_ON ? ["rounds" as const] : []), "laundry", "towels", "supplies"] },
     { title: "Clients", items: ["items", "records", "resources", "forms"] },
     { title: "Staff", items: ["guide", "schedule", "coverage"] },
   ];
@@ -64,6 +65,7 @@ export function quickAdd(w: NavWho): { href: string; label: string }[] {
     ...(ROUNDS_ON ? [{ href: "/ops/rounds", label: "Log a round" }] : []),
     { href: "/ops/items", label: "Give an item" },
     { href: "/ops/laundry", label: "Laundry drop-off" },
+    { href: "/ops/towels", label: "Towel checkout" },
     { href: "/ops/supplies", label: "Count supplies" },
     ...(w.lead || w.admin ? [{ href: "/ops/tasks?new=1", label: "Add a task" }, { href: "/ops/handoff", label: "Write handoff" }] : []),
   ];
