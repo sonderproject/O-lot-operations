@@ -1,11 +1,12 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 
 // Microsoft sign-in and Graph calls for the Excel link (owner, 2026-12-18). Delegated: the Admin
-// signs in once with their work account and the app edits the file with that person's access.
+// signs in once with their work account and the app edits a workbook in that person's own OneDrive
+// (Files.ReadWrite only, not every file they can reach: 2027-01-01, so it is less likely to need IT).
 // Needs MS_CLIENT_ID and MS_CLIENT_SECRET in Vercel (an app registered in Microsoft Entra), plus
 // SUPABASE_SERVICE_ROLE_KEY. The refresh token is kept encrypted (key from MS_CLIENT_SECRET).
 
-export const MS_SCOPES = "offline_access User.Read Files.ReadWrite.All";
+export const MS_SCOPES = "offline_access User.Read Files.ReadWrite";
 const GRAPH = "https://graph.microsoft.com/v1.0";
 const tenant = () => process.env.MS_TENANT || "organizations";
 export const msReady = () => Boolean(process.env.MS_CLIENT_ID && process.env.MS_CLIENT_SECRET && process.env.SUPABASE_SERVICE_ROLE_KEY);

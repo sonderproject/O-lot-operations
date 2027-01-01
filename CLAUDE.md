@@ -187,3 +187,4 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - Decided (2027-01-01): owner's last day is Thursday 2027-01-14. Admins after that: director Jackie (not tech savvy, keep everything simple) and the owner's replacement (not hired or named yet).
 - Excel: owner makes a copy of the latest roster; that copy is the one used from then on, kept under Jackie's Microsoft account, and the app connects to it.
 - Open: the employer hasn't confirmed it takes over the app; it runs in the owner's own hosting, database and code accounts.
+- Excel test (2027-01-01): try it first with the owner's own work account on a copy in their OneDrive. The app now asks Microsoft for `Files.ReadWrite` only (was `.All`), so the workbook must be in the connected account's own OneDrive.

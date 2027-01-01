@@ -76,6 +76,7 @@ export default async function ExcelLink({ searchParams }: { searchParams: Promis
             <form action={setFile} className="stack">
               <label className="stack" style={{ gap: 4 }}><span>Sharing link (SharePoint or OneDrive)</span>
                 <input className="input" name="url" type="url" required placeholder="https://…sharepoint.com/…" disabled={!connected} /></label>
+              <span className="muted">The workbook must be in the connected account&apos;s own OneDrive.</span>
               <button className="btn primary" disabled={!connected}>{link?.file_name ? "Use this workbook instead" : "Link workbook"}</button>
             </form>
           </section>
