@@ -180,3 +180,7 @@ Owner is the shelter's incoming program manager. Built on their own initiative (
 - One list per item (commas start several at once). A list is the roster in bed order: **Give**, +1, Undo, "Still needs / Got one / Everyone", search. "Did they get one?" looks a person up across all lists; the bed page has "Service items".
 - Each handout also makes a Services entry (Basic Needs / Hygiene / Food, Provided), so it counts on Impact, exports and the Excel queue (`db/migrations/20261226_service_items.sql`: `item_lists`, `item_given`).
 - Everyone starts lists and gives; undo by the same person within 24 h, or Lead/Admin; Lead/Admin close lists; only empty lists can be removed. Every handout is to someone on the roster. Needs signal (no offline queue).
+
+## Handover (owner, 2027-01-01)
+- The owner is leaving the company. Finish the app so leads and staff run it without the owner's help.
+- The team still tracks in Excel: everything on the sheets needs to update automatically (not done: Microsoft setup is outstanding, roster and supplies aren't mapped, and edits typed in Excel don't come back to the app).
